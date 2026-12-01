@@ -32,6 +32,7 @@ export function TaxEditor({
       <SelectField
         label="Tax calculation"
         value={t.mode}
+        error={errors.taxProfile}
         onChange={(v) => set("mode", v as TaxProfile["mode"])}
       >
           <option value="calculated">Calculated annual tax liability</option>
@@ -63,6 +64,7 @@ export function TaxEditor({
           <>
             <NumberField
               label="Spouse annual cash wages"
+              unit="$"
               value={t.spouseWages}
               onChange={(v) => set("spouseWages", v)}
               error={errors["taxProfile.spouseWages"]}
@@ -74,6 +76,7 @@ export function TaxEditor({
               max={20}
               value={t.spouseGrowth}
               onChange={(v) => set("spouseGrowth", v)}
+              error={errors["taxProfile.spouseGrowth"]}
             />
             <p className="hint">
               Spouse wages, taxes, benefits and savings are included in
@@ -88,6 +91,7 @@ export function TaxEditor({
             unit="%"
             max={100}
             onChange={(tax) => onChange({ ...s, tax })}
+            error={errors.tax}
             hint="Total assumed tax rate on compensation after pretax benefits. No additional bracket/payroll tax is added in manual mode."
           />
         ) : (
@@ -141,10 +145,12 @@ export function TaxEditor({
               <NumberField
                 key={k}
                 label={`${["Federal", "State", "Local"][i]} annual tax adjustment`}
+                unit="$"
                 value={t[k]}
                 min={-1000000}
                 max={1000000}
                 onChange={(v) => set(k, v)}
+                error={errors[`taxProfile.${k}`]}
               />
             ))}
           </div>
@@ -196,6 +202,7 @@ function BenefitFields({
       <legend>{prefix} payroll benefits</legend>
       <NumberField
         label={`${prefix} annual pretax health premiums`}
+        unit="$"
         value={s[who].health}
         onChange={(v) => set("health", v)}
         error={errors[`${who}.health`]}
@@ -203,6 +210,7 @@ function BenefitFields({
       {s.taxProfile.hsaCoverage !== "none" && (
         <NumberField
           label={`${prefix} annual payroll HSA contribution`}
+          unit="$"
           value={s[who].hsa}
           onChange={(v) => set("hsa", v)}
           error={errors[`${who}.hsa`]}
@@ -263,14 +271,14 @@ export function BenefitsEditor({
           error={errors[`retirementTargets.${owner}.workplace401k.amount`]}
         />
         <div className="two-cols">
-          <NumberField label={`${label} traditional share`} unit="%" max={100} value={target.workplace401k.traditionalSharePercent} onChange={(traditionalSharePercent) => setTarget({ ...target, workplace401k: { ...target.workplace401k, traditionalSharePercent } })} />
-          <NumberField label={`${label} Roth 401(k) share`} unit="%" max={100} value={target.workplace401k.rothSharePercent} onChange={(rothSharePercent) => setTarget({ ...target, workplace401k: { ...target.workplace401k, rothSharePercent } })} />
+          <NumberField label={`${label} traditional share`} unit="%" max={100} value={target.workplace401k.traditionalSharePercent} onChange={(traditionalSharePercent) => setTarget({ ...target, workplace401k: { ...target.workplace401k, traditionalSharePercent } })} error={errors[`retirementTargets.${owner}.workplace401k.traditionalSharePercent`]} />
+          <NumberField label={`${label} Roth 401(k) share`} unit="%" max={100} value={target.workplace401k.rothSharePercent} onChange={(rothSharePercent) => setTarget({ ...target, workplace401k: { ...target.workplace401k, rothSharePercent } })} error={errors[`retirementTargets.${owner}.workplace401k.rothSharePercent`]} />
         </div>
         {errors[`retirementTargets.${owner}.workplace401k.split`] && <p className="error">{errors[`retirementTargets.${owner}.workplace401k.split`]}</p>}
         <details>
           <summary>Age, eligibility & additional accounts <span className="optional">Optional</span></summary>
           <div className="details-body">
-            <NumberField label={`${label} age at end of first projection year`} unit="years old" max={120} integer value={profile.ageAtFirstYearEnd} onChange={(ageAtFirstYearEnd) => setProfile({ ...profile, ageAtFirstYearEnd })} />
+            <NumberField label={`${label} age at end of first projection year`} unit="years old" max={120} integer value={profile.ageAtFirstYearEnd} onChange={(ageAtFirstYearEnd) => setProfile({ ...profile, ageAtFirstYearEnd })} error={errors[`retirementProfiles.${owner}.ageAtFirstYearEnd`]} />
             <Toggle label={`Confirm ${possessive} age for age-based contribution limits`} checked={profile.ageConfirmed} onChange={(ageConfirmed) => setProfile({ ...profile, ageConfirmed })} />
             <SelectField label={`${label} plan allows catch-up contributions?`} value={String(profile.allowsCatchUp)} onChange={(value) => setProfile({ ...profile, allowsCatchUp: value === "unsure" ? "unsure" : value === "true" })}>
               <option value="unsure">Unsure · use regular limit</option><option value="true">Yes</option><option value="false">No</option>
@@ -278,13 +286,13 @@ export function BenefitsEditor({
             <SelectField label={`${owner === "primary" ? "Are you" : "Is spouse"} covered by a workplace retirement plan?`} value={String(profile.workplacePlanCoverage)} onChange={(value) => setProfile({ ...profile, workplacePlanCoverage: value === "unsure" ? "unsure" : value === "true" })}>
               <option value="unsure">Unsure</option><option value="true">Yes</option><option value="false">No</option>
             </SelectField>
-            <NumberField label={`${label} initial prior-year FICA wages from this employer`} value={profile.priorYearFicaWages} onChange={(priorYearFicaWages) => setProfile({ ...profile, priorYearFicaWages })} hint="Used for required Roth catch-up treatment when applicable. Do not enter wages from unrelated employers." />
-            <SelectField label={`${label} Medicare enrollment month (optional)`} value={profile.medicareMonth} onChange={(medicareMonth) => setProfile({ ...profile, medicareMonth })}>
+            <NumberField label={`${label} initial prior-year FICA wages from this employer`} unit="$" value={profile.priorYearFicaWages} onChange={(priorYearFicaWages) => setProfile({ ...profile, priorYearFicaWages })} error={errors[`retirementProfiles.${owner}.priorYearFicaWages`]} hint="Used for required Roth catch-up treatment when applicable. Do not enter wages from unrelated employers." />
+            <SelectField label={`${label} Medicare enrollment month (optional)`} error={errors[`retirementProfiles.${owner}.medicareMonth`]} value={profile.medicareMonth ? String(Number(profile.medicareMonth)) : ""} onChange={(medicareMonth) => setProfile({ ...profile, medicareMonth })}>
               <option value="">Not enrolled in Medicare</option>{Array.from({ length: 12 }, (_, i) => <option value={String(i + 1)} key={i + 1}>{new Date(2026, i, 1).toLocaleString("en-US", { month: "long" })}</option>)}
             </SelectField>
             <div className="two-cols">
               {(["traditionalIra", "rothIra", "backdoorRoth", "megaBackdoor"] as const).map((key) => (
-                <NumberField key={key} label={`${label} annual ${({ traditionalIra: "traditional IRA", rothIra: "Roth IRA", backdoorRoth: "backdoor Roth IRA", megaBackdoor: "mega backdoor Roth" })[key]} target`} value={target[key]} onChange={(value) => setTarget({ ...target, [key]: value })} />
+                <NumberField key={key} label={`${label} annual ${({ traditionalIra: "traditional IRA", rothIra: "Roth IRA", backdoorRoth: "backdoor Roth IRA", megaBackdoor: "mega backdoor Roth" })[key]} target`} unit="$" value={target[key]} onChange={(value) => setTarget({ ...target, [key]: value })} error={errors[`retirementTargets.${owner}.${key}`]} />
               ))}
             </div>
             <Toggle label={`${owner === "primary" ? "You" : "Spouse"}: confirm backdoor Roth strategy and Form 8606 reporting`} checked={target.backdoorConfirmed} onChange={(backdoorConfirmed) => setTarget({ ...target, backdoorConfirmed })} />
@@ -323,16 +331,12 @@ export function BenefitsEditor({
             prefix="spouseEmployerMatch"
             errors={errors}
             onChange={(spouseEmployerMatch) => onChange({ ...s, spouseEmployerMatch })}
-            baseSalary={Number(s.taxProfile.spouseWages)}
-            employeeRate={s.retirementTargets.spouse.workplace401k.mode === "percent"
-              ? Number(s.retirementTargets.spouse.workplace401k.amount)
-              : Number(s.taxProfile.spouseWages) > 0
-                ? Number(s.retirementTargets.spouse.workplace401k.amount) / Number(s.taxProfile.spouseWages) * 100 : 0}
           />
         </fieldset>}
         <SelectField
           label="HSA eligible coverage (full year)"
           value={s.taxProfile.hsaCoverage}
+          error={s.taxProfile.hsaCoverage === "none" ? errors["benefits.hsa"] : undefined}
           onChange={(v) => {
             const nextCoverage = v as TaxProfile["hsaCoverage"];
             onChange({
@@ -373,7 +377,7 @@ export function BenefitsEditor({
           />
         )}
         <ErrorList errors={errors} prefix="benefits" />
-        <ErrorList errors={errors} prefix="spouseBenefits" />
+        {s.taxProfile.filing === "joint" && <ErrorList errors={errors} prefix="spouseBenefits" />}
       </div>
     </div>
   );

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { defaultPlanner } from "./planner";
 import { projectScenario } from "./projection";
 import { monthlyExpenses } from "./model";
-import { parsePlannerUrlParams, buildPlannerSearchString } from "./plannerUrl";
+import { parsePlannerUrlParams } from "./plannerUrl";
 
 describe("plannerUrl", () => {
   it("parses query parameters and applies them to planner state", () => {
@@ -53,20 +53,9 @@ describe("plannerUrl", () => {
     expect(q2.mode).toBe("quick");
   });
 
-  it("builds search string cleanly omitting defaults", () => {
-    const p = defaultPlanner();
-    const query = buildPlannerSearchString(p, true);
-    expect(query).toBe("?share=1&mode=quick");
-
-    p.scenarios[0].base = "180000";
-    const queryUpdated = buildPlannerSearchString(p, false);
-    expect(queryUpdated).toContain("mode=detailed");
-    expect(queryUpdated).toContain("salary=180000");
-  });
-
   it("marks even a default estimate as a share that can be loaded independently", () => {
     const parsed = parsePlannerUrlParams(
-      buildPlannerSearchString(defaultPlanner(), true),
+      "?share=1&mode=quick",
     );
     expect(parsed.hasCustomParams).toBe(true);
     expect(parsed.mode).toBe("quick");
@@ -88,26 +77,27 @@ describe("plannerUrl", () => {
 });
 
 describe("full plan links", () => {
-  it("round trips both scenarios, detailed inputs and view with a compact delta", async () => {
-    const { fullPlannerUrl, readFullPlannerLink } = await import(
+  it("reads a compact delta with both scenarios and shared inputs", async () => {
+    const { readFullPlannerLink } = await import(
       "./plannerUrl"
     );
     const plan = defaultPlanner();
     plan.comparison = true;
     plan.scenarios[0].name = "Offer & equity 🏡";
     plan.shared.starting = "12345";
-    const url = fullPlannerUrl("https://example.com/", plan, false);
-    expect(url.length).toBeLessThan(500);
-    expect(readFullPlannerLink(new URL(url).search)).toEqual({
+    const search = "?" + new URLSearchParams({
+      plan: JSON.stringify({
+        format: 2,
+        delta: { comparison: true, scenarios: [{ name: plan.scenarios[0].name }], shared: { starting: "12345" } },
+      }),
+    });
+    expect(readFullPlannerLink(search)).toEqual({
       state: plan,
       quickMode: false,
     });
-    expect(
-      new URL(fullPlannerUrl(url, null, false)).searchParams.has("plan"),
-    ).toBe(false);
   });
   it("preserves extensive plan edits including custom grants, accounts, tiers, and comparison", async () => {
-    const { fullPlannerUrl, readFullPlannerLink } = await import(
+    const { readFullPlannerLink } = await import(
       "./plannerUrl"
     );
     const { templateSchedule } = await import("../data/vesting");
@@ -165,8 +155,12 @@ describe("full plan links", () => {
     plan.scenarios[1].base = "230000";
     plan.scenarios[1].taxProfile.location = "san-francisco";
 
-    const url = fullPlannerUrl("https://example.com/", plan, false);
-    const parsed = readFullPlannerLink(new URL(url).search);
+    const search = "?" + new URLSearchParams({
+      plan: JSON.stringify({ format: 2, delta: {
+        comparison: true, shared: plan.shared, scenarios: plan.scenarios,
+      } }),
+    });
+    const parsed = readFullPlannerLink(search);
     expect(parsed).toEqual({ state: plan, quickMode: false });
   });
   it("reads legacy format 1 full plan links", async () => {

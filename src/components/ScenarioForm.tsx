@@ -1,5 +1,4 @@
 import economicPresets from "../data/economicPresets.json";
-import { QuickRetirementPresets } from "./QuickRetirementPresets";
 import { Input } from "./ui/input";
 import { Button } from "./ui/button";
 import { useState, useEffect, useRef, type ReactNode } from "react";
@@ -20,7 +19,7 @@ import { applyLocation, locationPresets } from "../data/presets";
 import { Field } from "./Field";
 import { TechEstimatorHero } from "./TechEstimatorHero";
 
-export const categoryLabels: Record<Category, string> = {
+const categoryLabels: Record<Category, string> = {
   housing: "Housing and utilities",
   food: "Food",
   transportation: "Transportation",
@@ -69,8 +68,12 @@ export function ScenarioForm({
     (invalidCategory ? "" : decimalAmount.format(monthlyExpenses(s)));
   const expenseDraftError = totalExpenseDraft && fieldError(expenseValue, "monthlyExpenses");
   const location = locationPresets.find((p) => p.id === s.location);
+  const quickGrant = s.grants.length === 1 && s.grants[0].employmentId === "initial" &&
+    s.grants[0].presetCompensation === "tech-quick" && s.grants[0].units === "dollars"
+    ? s.grants[0] : null;
   const hasSignOn =
-    (Number(s.signOnY1) || 0) > 0 || (Number(s.signOnY2) || 0) > 0;
+    !!(errors.signOnY1 || errors.signOnY2) ||
+    Number(s.signOnY1) > 0 || Number(s.signOnY2) > 0;
 
   const set = <K extends keyof Scenario>(key: K, value: Scenario[K]) =>
     onChange({ ...s, [key]: value });
@@ -120,6 +123,16 @@ export function ScenarioForm({
       });
   });
 
+  const syncAllExpanded = () => {
+    if (!formRef.current) return;
+    const accordions = formRef.current.querySelectorAll<HTMLDetailsElement>(
+      "details.advanced-accordion",
+    );
+    setAllExpanded(
+      accordions.length > 0 && Array.from(accordions).every((d) => d.open),
+    );
+  };
+
   const toggleAllSections = () => {
     if (!formRef.current) return;
     const accordions = formRef.current.querySelectorAll<HTMLDetailsElement>(
@@ -134,7 +147,7 @@ export function ScenarioForm({
 
   return (
     <div className="scenario-form" ref={formRef}>
-      {showName && (
+      {(showName || errors.name) && (
         <div className="field">
           <label htmlFor="scenario-name">Scenario name</label>
           <Input
@@ -155,7 +168,6 @@ export function ScenarioForm({
       )}
 
       <h2 className="input-section-title">Offer</h2>
-      {/* Core 4 Inputs */}
       <div className="essential-fields">
         <Field
           label="Annual base salary"
@@ -164,28 +176,22 @@ export function ScenarioForm({
           onChange={(base) => set("base", base)}
           error={errors.base}
         />
-        {!startup && (
+        {!startup && s.stockMode !== "legacy" && (
           <Field
             label="Annual stock / RSUs"
             unit="$ / year"
-            value={s.stock}
-            onChange={(stock) => {
-              const annualVal = Number(stock) || 0;
-              const updatedGrants =
-                s.grants &&
-                s.grants.length === 1 &&
-                s.grants[0].employmentId === "initial" &&
-                s.grants[0].presetCompensation === "tech-quick"
-                  ? [{ ...s.grants[0], value: String(annualVal * 4) }]
-                  : s.grants;
+            value={quickGrant ? s.stock : s.grants.length === 0 ? "0" : ""}
+            onChange={quickGrant ? (stock) => {
+              const error = fieldError(stock, "stock");
               onChange({
                 ...s,
                 stock,
-                includeStock: annualVal > 0 ? true : s.includeStock,
-                grants: updatedGrants,
+                includeStock: Number(stock) > 0 || s.includeStock,
+                grants: [{ ...quickGrant, value: error ? "" : decimalAmount.format(Number(stock) * 4) }],
               });
-            }}
-            error={errors.stock}
+            } : undefined}
+            hint={quickGrant ? undefined : "Add or edit individual awards in Equity."}
+            error={quickGrant ? fieldError(s.stock, "stock") || errors["grants.0.value"] : undefined}
           />
         )}
       </div>
@@ -298,6 +304,7 @@ export function ScenarioForm({
               key={y}
               type="button"
               className={`chip-btn ${a.years === y ? "active" : ""}`}
+              aria-pressed={a.years === y}
               onClick={() => shared("years", y)}
               title={`${y}-year projection`}
             >
@@ -309,7 +316,7 @@ export function ScenarioForm({
 
       {Object.keys(errors).length > 0 && (
         <p className="error advanced-error">
-          Check highlighted fields in the sections below.
+          Check the highlighted inputs.
         </p>
       )}
       {/* 1-Click Expand/Collapse All Accordions */}
@@ -324,7 +331,7 @@ export function ScenarioForm({
       </div>
 
       {/* Progressive Accordion 1: Living costs */}
-      <details className="advanced-accordion">
+      <details className="advanced-accordion" onToggle={syncAllExpanded}>
         <summary>
           Living costs{" "}
           <span className="optional">Categories & location budgets</span>
@@ -355,7 +362,7 @@ export function ScenarioForm({
               disabled={!location}
               onClick={() => {
                 if (location) {
-                  onChange({ ...s, ...applyLocation(s, location) });
+                  onChange(applyLocation(s, location, s.taxProfile.filing === "joint"));
                 }
               }}
             >
@@ -369,6 +376,7 @@ export function ScenarioForm({
                 <Field
                   key={k}
                   label={categoryLabels[k]}
+                  unit="$ / month"
                   value={s.expenses[k]}
                   onChange={(v) => set("expenses", { ...s.expenses, [k]: v })}
                   error={errors[k]}
@@ -380,7 +388,7 @@ export function ScenarioForm({
       </details>
 
       {/* Progressive Accordion 2: Retirement & Benefits */}
-      <details className="advanced-accordion">
+      <details className="advanced-accordion" onToggle={syncAllExpanded}>
         <summary>
           Retirement & benefits{" "}
           <span className="optional">401(k), Match, HSA, Health</span>
@@ -417,11 +425,6 @@ export function ScenarioForm({
             </div>
           </div>
 
-          <QuickRetirementPresets
-            scenario={s}
-            assumptions={a}
-            onScenarioChange={onChange}
-          />
           <BenefitsEditor
             s={s}
             a={a}
@@ -433,11 +436,11 @@ export function ScenarioForm({
       </details>
 
       {/* Progressive Accordion 3: Taxes */}
-      <details className="advanced-accordion">
+      <details className="advanced-accordion" onToggle={syncAllExpanded}>
         <summary>
           Taxes{" "}
           <span className="optional">
-            Filing status, standard/itemized, state
+            Filing status, location, adjustments
           </span>
           <span className="section-error">Check inputs</span>
         </summary>
@@ -447,21 +450,19 @@ export function ScenarioForm({
       </details>
 
       {/* Progressive Accordion 4: Equity Grants & Schedules */}
-      <details className="advanced-accordion">
+      <details className="advanced-accordion" onToggle={syncAllExpanded}>
         <summary>
           Equity{" "}
           <span className="optional">Vesting, refreshers, hold vs sell</span>
           <span className="section-error">Check inputs</span>
         </summary>
         <div className="details-body">
-          <div id="starting-employer-shares">
-            <EquityEditor s={s} a={a} onChange={onChange} />
-          </div>
+          <EquityEditor s={s} a={a} onChange={onChange} />
         </div>
       </details>
 
       {/* Progressive Accordion 5: Career changes */}
-      <details className="advanced-accordion">
+      <details className="advanced-accordion" onToggle={syncAllExpanded}>
         <summary>
           Career changes{" "}
           <span className="optional">Promotions, employer changes</span>

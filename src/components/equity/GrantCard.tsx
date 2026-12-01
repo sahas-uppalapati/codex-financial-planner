@@ -38,9 +38,12 @@ export function GrantCard({
   const patch = (values: Partial<Grant>) =>
     onChange({
       ...s,
+      ...(g.presetCompensation === "tech-quick" && g.units === "dollars" && values.value !== undefined
+        ? { stock: values.value === "" ? "" : String(Number(values.value) / 4) }
+        : {}),
       grants: s.grants.map((x) => (x.id === g.id ? { ...g, ...values } : x)),
     });
-  const preview = vestingTemplates.find((t) => t.id === template)!;
+  const preview = vestingTemplates.find((t) => t.id === template) ?? vestingTemplates[0];
   const years = Array.from(
     {
       length: Math.ceil(
@@ -164,7 +167,7 @@ export function GrantCard({
               className="secondary small"
               type="button"
               onClick={() =>
-                patch({ template, schedule: templateSchedule(template) })
+                patch({ template: preview.id, schedule: templateSchedule(preview.id) })
               }
             >
               Apply schedule

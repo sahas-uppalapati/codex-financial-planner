@@ -15,7 +15,6 @@ import {
 export const STORAGE_KEY = "careerworth:v1";
 interface StorageLike {
   getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
 }
 function isScenario(value: unknown): value is Scenario {
   if (!value || typeof value !== "object") return false;
@@ -87,18 +86,5 @@ export function loadState(storage: StorageLike): {
       message:
         "Saved inputs could not be restored. Showing the example instead.",
     };
-  }
-}
-export function saveState(storage: StorageLike, state: PlannerState): boolean {
-  try {
-    if (
-      !isValidState(state) ||
-      state.scenarios.some((s) => Object.keys(scenarioErrors(s)).length)
-    )
-      return false;
-    storage.setItem(STORAGE_KEY, JSON.stringify(state));
-    return true;
-  } catch {
-    return false;
   }
 }

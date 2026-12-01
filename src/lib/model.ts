@@ -37,21 +37,6 @@ export interface PlannerState {
   shared: Assumptions;
   comparison: boolean;
 }
-export interface ScenarioInput {
-  base: number;
-  bonus: number;
-  stock: number;
-  growth: number;
-  tax: number;
-  monthlyExpenses: number;
-  includeStock: boolean;
-}
-export interface SharedInput {
-  starting: number;
-  years: number;
-  returns: number;
-  inflation: number;
-}
 export interface ProjectionRow {
   year: number;
   base: number;
@@ -82,7 +67,7 @@ export const limits = {
   returns: [-100, 100],
   inflation: [0, 20],
 } as const;
-export type NumericField = keyof typeof limits;
+type NumericField = keyof typeof limits;
 export function fieldError(
   value: string,
   key: NumericField,
@@ -136,82 +121,6 @@ export function isValidState(state: PlannerState): boolean {
       .slice(0, state.comparison ? 2 : 1)
       .every((s) => !Object.keys(scenarioErrors(s)).length)
   );
-}
-export function toInput(s: Scenario): ScenarioInput {
-  return {
-    base: Number(s.base),
-    bonus: Number(s.bonus),
-    stock: Number(s.stock),
-    growth: Number(s.growth),
-    tax: Number(s.tax),
-    monthlyExpenses: monthlyExpenses(s),
-    includeStock: s.includeStock,
-  };
-}
-export function toShared(s: Assumptions): SharedInput {
-  return {
-    starting: Number(s.starting),
-    years: Number(s.years),
-    returns: Number(s.returns),
-    inflation: Number(s.inflation),
-  };
-}
-export function project(s: ScenarioInput, a: SharedInput): ProjectionRow[] {
-  const values = { ...s, ...a };
-  for (const key of Object.keys(limits) as NumericField[]) {
-    const val = values[key];
-    if (!Number.isFinite(val) || val < limits[key][0] || val > limits[key][1])
-      throw new RangeError(`Invalid ${key}`);
-  }
-  if (
-    a.returns <= -100 ||
-    !Number.isInteger(a.years) ||
-    typeof s.includeStock !== "boolean"
-  )
-    throw new RangeError("Invalid projection inputs");
-  let balance = a.starting;
-  const rows: ProjectionRow[] = [];
-  for (let year = 1; year <= a.years; year++) {
-    const base = s.base * (1 + s.growth / 100) ** (year - 1);
-    const cashGross = base + s.bonus;
-    const stockGross = s.includeStock ? s.stock : 0;
-    const cashTaxes = (cashGross * s.tax) / 100,
-      stockTaxes = (stockGross * s.tax) / 100;
-    const takeHome = cashGross - cashTaxes;
-    const expenses =
-      s.monthlyExpenses * 12 * (1 + a.inflation / 100) ** (year - 1);
-    const surplus = takeHome - expenses;
-    const stockContribution = stockGross - stockTaxes;
-    const investmentGain = balance >= 0 ? (balance * a.returns) / 100 : 0;
-    const endingBalance =
-      balance + investmentGain + surplus + stockContribution;
-    const row = {
-      year,
-      base,
-      bonus: s.bonus,
-      cashGross,
-      stockGross,
-      grossIncome: cashGross + stockGross,
-      taxes: cashTaxes + stockTaxes,
-      cashTaxes,
-      stockTaxes,
-      takeHome,
-      expenses,
-      surplus,
-      stockContribution,
-      openingBalance: balance,
-      investmentGain,
-      endingBalance,
-    };
-    if (!Object.values(row).every(Number.isFinite))
-      throw new RangeError("Projection exceeded numerical limits");
-    rows.push(row);
-    balance = endingBalance;
-  }
-  return rows;
-}
-export function savingsRate(row: ProjectionRow): number | null {
-  return row.takeHome === 0 ? null : row.surplus / row.takeHome;
 }
 export function defaultState(): PlannerState {
   const scenario = (

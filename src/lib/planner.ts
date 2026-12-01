@@ -22,7 +22,7 @@ export interface Benefits {
   health: string;
   hsa: string;
 }
-export interface MatchTier {
+interface MatchTier {
   rate: string;
   payPercent: string;
 }
@@ -46,7 +46,7 @@ export interface EmployerMatch {
   vestingType?: MatchVestingType;
   vestingSchedule?: string[];
 }
-export interface Employee401kTarget {
+interface Employee401kTarget {
   mode: "percent" | "dollars";
   amount: string;
   traditionalSharePercent: string;
@@ -183,7 +183,7 @@ export const taxLocations: { id: TaxLocation; label: string }[] = [
   { id: "austin", label: "Austin, TX" },
   { id: "boston", label: "Boston, MA" },
 ];
-export const emptyBenefits = (): Benefits => ({
+const emptyBenefits = (): Benefits => ({
   retirement: "0",
   health: "0",
   hsa: "0",
@@ -200,7 +200,7 @@ export function immediateEmployerMatch(rate: string, payPercent: string, cap = "
   };
 }
 
-export function defaultEmployerMatch(): EmployerMatch {
+function defaultEmployerMatch(): EmployerMatch {
   return {
     ...immediateEmployerMatch("50", "6"),
     tiers: [
@@ -357,7 +357,7 @@ export function scheduleError(rows: VestingRow[]): string | undefined {
   )
     return "Vesting percentages must total 100%.";
 }
-export function validateEmployerMatch(
+function validateEmployerMatch(
   match: EmployerMatch | undefined,
   prefix: string,
   errors: Record<string, string>,
@@ -486,8 +486,10 @@ export function plannerScenarioErrors(
         "Exceeds the projected annual 401(k) employee limit (under age 50).";
   }
   validateEmployerMatch(s.employerMatch, "employerMatch", errors, check);
-  validateEmployerMatch(s.spouseEmployerMatch, "spouseEmployerMatch", errors, check);
+  const spouse = s.taxProfile.filing === "joint";
+  if (spouse) validateEmployerMatch(s.spouseEmployerMatch, "spouseEmployerMatch", errors, check);
   for (const owner of ["primary", "spouse"] as const) {
+    if (owner === "spouse" && !spouse) continue;
     const profile = s.retirementProfiles?.[owner];
     if (!profile) {
       errors[`retirementProfiles.${owner}`] = "Set up the retirement profile.";
@@ -514,7 +516,6 @@ export function plannerScenarioErrors(
     if ([targets.backdoorConfirmed, targets.iraBalanceZeroConfirmed, targets.megaBackdoorSupported].some((value) => typeof value !== "boolean") || !["none", "in-plan", "roth-ira"].includes(targets.megaBackdoorRoute))
       errors[`retirementTargets.${owner}.strategy`] = "Choose valid IRA and plan conversion confirmations.";
   }
-  const spouse = s.taxProfile.filing === "joint";
   const yearLimits = annualRetirementLimits(start, Number(shared.taxInflation));
   const primaryHsaCatchUp = (annualAge(s.retirementProfiles.primary, 0) ?? 0) >= 55 ? yearLimits.hsaCatchUp : 0;
   const spouseHsaCatchUp = (annualAge(s.retirementProfiles.spouse, 0) ?? 0) >= 55 ? yearLimits.hsaCatchUp : 0;

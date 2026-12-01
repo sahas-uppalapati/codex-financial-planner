@@ -47,6 +47,7 @@ export function RefresherCard({
           label="Refresher rule name"
           value={r.name}
           onChange={(name) => patch({ name })}
+          error={errors[`${prefix}.name`]}
         />
         <EmploymentField
           s={s}
@@ -78,12 +79,14 @@ export function RefresherCard({
           max={120}
           integer
           onChange={(every) => patch({ every })}
+          error={errors[`${prefix}.every`]}
         />
         <NumberField
           label="Total value of each refresher grant"
           unit="USD / grant"
           value={r.value}
           onChange={(value) => patch({ value })}
+          error={errors[`${prefix}.value`]}
         />
         <TemplateField
           label="Refresher vesting template"
@@ -102,7 +105,7 @@ export function RefresherCard({
         <p className="hint">
           Every award has its own full vesting schedule. Future awards stop at
           employer departure. Existing unvested awards are forfeited unless
-          explicitly retained below.
+          explicitly retained in Generated awards & departure exceptions.
         </p>
         <ErrorList errors={errors} prefix={prefix} />
         <button

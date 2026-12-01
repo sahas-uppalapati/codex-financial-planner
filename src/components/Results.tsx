@@ -14,7 +14,6 @@ import {
 import type { Destination } from "./ResultsNavigation";
 import type { PlannerV2 } from "../lib/planner";
 import { monthIndex } from "../lib/planner";
-import type { Projection } from "../lib/projection";
 import { issuerPrice } from "../lib/equity";
 import { money } from "../lib/format";
 import { exportProjection } from "../lib/plannerCsv";
@@ -25,17 +24,13 @@ import { TechRealityCard } from "./TechRealityCard";
 import { track } from "../lib/analytics";
 import { ResultInsights } from "./ResultInsights";
 import { CashFlowPanel } from "./CashFlowPanel";
+import type { ResultSeries } from "./TaxBreakdownTable";
 import { TaxBreakdownTable } from "./TaxBreakdownTable";
 import { AnnualScheduleTable } from "./AnnualScheduleTable";
 import { MonthlyCashFlowsTable } from "./MonthlyCashFlowsTable";
 import { DecisionTools } from "./DecisionTools";
 import { StartupComparison } from "./StartupComparison";
 import type { StartupInputs } from "../lib/startupComparison";
-interface ResultSeries {
-  name: string;
-  index: number;
-  projection: Projection;
-}
 export function Results({
   state,
   series,
@@ -485,10 +480,13 @@ export function Results({
               />
               <ResultInsights series={series} year={activeYear} view="income" />
               <MonthlyCashFlowsTable series={series} activeYear={activeYear} />
-              <TechRealityCard
-                scenario={state.scenarios[0]}
-                assumptions={state.shared}
-              />
+              {series.map((s) => (
+                <TechRealityCard
+                  key={s.index}
+                  scenario={state.scenarios[s.index]}
+                  scenarioName={series.length > 1 ? s.name : undefined}
+                />
+              ))}
             </>
           )}
           {destination === "taxes" && (

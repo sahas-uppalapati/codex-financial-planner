@@ -24,7 +24,7 @@ export interface TaxBreakdown {
   total: number;
   effective: number;
 }
-export function bracketTax(
+function bracketTax(
   income: number,
   upper: number[],
   rates: number[],

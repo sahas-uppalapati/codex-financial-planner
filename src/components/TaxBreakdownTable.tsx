@@ -2,7 +2,7 @@ import { money, percent } from "../lib/format";
 import type { Projection } from "../lib/projection";
 import type { ScenarioV2 } from "../lib/planner";
 
-export interface TaxResultSeries {
+export interface ResultSeries {
   name: string;
   index: number;
   projection: Projection;
@@ -13,7 +13,7 @@ export function TaxBreakdownTable({
   series,
   activeYear,
 }: {
-  series: TaxResultSeries[];
+  series: ResultSeries[];
   activeYear: number;
 }) {
   const activeRow = series[0].projection.rows[activeYear];

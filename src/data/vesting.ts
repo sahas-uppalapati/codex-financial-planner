@@ -1,7 +1,7 @@
 import templateData from "./vestingTemplates.json" with { type: "json" };
 import type { VestingRow } from "../lib/planner";
 
-export interface VestingTemplate {
+interface VestingTemplate {
   id: string;
   label: string;
   source: string;

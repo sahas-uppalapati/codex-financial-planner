@@ -2,7 +2,7 @@ import compensationData from "./compensation.json" with { type: "json" };
 import locationBudgetData from "./locationBudgets.json" with { type: "json" };
 import techPresetData from "./techPresets.json" with { type: "json" };
 import { sourceDate } from "../lib/format";
-import { categoryKeys, type Categories, type Scenario } from "../lib/model";
+import { type Categories, type Scenario } from "../lib/model";
 
 export const companies = techPresetData.techCompanies.map(({ name }) => name);
 export const stages = compensationData.stages;
@@ -16,7 +16,7 @@ type TreatmentOverride = Partial<typeof compensationData.defaultTreatment> & {
 };
 const companyTreatments: Partial<Record<string, TreatmentOverride>> = compensationData.overrides;
 
-export interface CompensationPreset {
+interface CompensationPreset {
   id: string;
   company: string;
   stage: string;
@@ -70,9 +70,6 @@ export function findCompensationPreset(company: string, stage: string, scope: st
   );
 }
 
-export function findCompensation(s: Scenario) {
-  return findCompensationPreset(s.company, s.stage, s.compensationLocation);
-}
 
 export function findAppliedCompensation(id: string | null) {
   return compensationPresets.find(
@@ -85,29 +82,7 @@ export function compensationScopeForLocation(locationId: string): string {
     ?? compensationData.defaultScope;
 }
 
-export function applyCompensation(
-  s: Scenario,
-  p: CompensationPreset,
-): Scenario {
-  const recurringStock = p.stockKind === "annualized" ? p.stock : 0;
-  return {
-    ...s,
-    base: String(p.base),
-    bonus: String(p.bonusProjection),
-    stock: String(recurringStock),
-    appliedCompensation: p.id,
-  };
-}
-export function compensationStatus(s: Scenario): string {
-  const p = findAppliedCompensation(s.appliedCompensation);
-  if (!p) return "Manual entry";
-  return Number(s.base) === p.base &&
-    Number(s.bonus) === p.bonusProjection &&
-    Number(s.stock) === (p.stockKind === "annualized" ? p.stock : 0)
-    ? `${p.company} · ${p.level}`
-    : "Customized";
-}
-export interface AnnualBudget {
+interface AnnualBudget {
   housing: number;
   food: number;
   transportation: number;
@@ -116,7 +91,7 @@ export interface AnnualBudget {
   internetMobile: number;
   other: number;
 }
-export interface LocationPreset {
+interface LocationPreset {
   id: string;
   label: string;
   expenses: Categories;
@@ -151,15 +126,6 @@ export const locationPresets: LocationPreset[] = locationBudgetData.locations.ma
   source: budgetSource.url + '/counties/' + location.fips,
   kind: budgetSource.kind,
 }));
-export function applyLocation(s: Scenario, p: LocationPreset): Scenario {
-  return { ...s, expenses: { ...p.expenses }, appliedLocation: p.id };
-}
-export function locationStatus(s: Scenario): string {
-  const p = locationPresets.find((p) => p.id === s.appliedLocation);
-  if (!p) return "Illustrative example";
-  return categoryKeys.every(
-    (key) => Number(s.expenses[key]) === Number(p.expenses[key]),
-  )
-    ? `${p.label} · Minimum needs`
-    : "Customized";
+export function applyLocation<T extends Scenario>(s: T, p: LocationPreset, family = false): T {
+  return { ...s, expenses: { ...(family ? p.familyExpenses : p.expenses) }, appliedLocation: p.id };
 }

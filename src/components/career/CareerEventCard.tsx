@@ -2,8 +2,6 @@ import { useState } from "react";
 import type { AssumptionsV2, CareerEvent, ScenarioV2 } from "../../lib/planner";
 import {
   displayMonth,
-  monthIndex,
-  monthLabel,
   plannerScenarioErrors,
 } from "../../lib/planner";
 import { compensationPresets } from "../../data/presets";
@@ -32,15 +30,12 @@ export function CareerEventCard({
 }) {
   const [preset, setPreset] = useState("");
   const errors = plannerScenarioErrors(s, a),
-    prefix = `events.${index}`,
-    year = Number(a.startYear);
+    prefix = `events.${index}`;
   const patch = (values: Partial<CareerEvent>) =>
     onChange({
       ...s,
       events: s.events.map((x) => (x.id === e.id ? { ...e, ...values } : x)),
     });
-  const offset = monthIndex(e.month, year),
-    employer = s.issuers.find((i) => i.id === e.issuerId);
   return (
     <AutoDetails
       className="nested-editor"
@@ -80,6 +75,7 @@ export function CareerEventCard({
           label="Role and company-specific level"
           value={e.role}
           onChange={(role) => patch({ role })}
+          error={errors[`${prefix}.role`]}
         />
         <TextField
           label="Role starts in"
@@ -88,27 +84,7 @@ export function CareerEventCard({
           onChange={(month) => patch({ month })}
           error={errors[`${prefix}.month`]}
         />
-        <NumberField
-          label="Months after projection starts"
-          unit="months"
-          value={Number.isFinite(offset) ? String(offset) : ""}
-          integer
-          max={Number(a.years) * 12 - 1}
-          onChange={(v) =>
-            patch({
-              month:
-                /^\d+$/.test(v) && Number(v) < Number(a.years) * 12
-                  ? monthLabel(Number(v), year)
-                  : "",
-            })
-          }
-        />
-        <p className="hint">
-          {Number.isFinite(offset)
-            ? `${Math.floor(offset / 12)} years and ${offset % 12} months after January ${a.startYear}. `
-            : ""}
-          Timing and pay are your expectations, not a promotion forecast.
-        </p>
+        <p className="hint">Enter the calendar month the new role begins.</p>
         <details>
           <summary>Use a reported compensation preset</summary>
           <div className="details-body">
@@ -150,11 +126,13 @@ export function CareerEventCard({
           label="Expected annual base at role start"
           value={e.base}
           onChange={(base) => patch({ base })}
+          error={errors[`${prefix}.base`]}
         />
         <NumberField
           label="Expected annual recurring bonus"
           value={e.bonus}
           onChange={(bonus) => patch({ bonus })}
+          error={errors[`${prefix}.bonus`]}
         />
         <NumberField
           label="Annual base growth in this role"
@@ -163,6 +141,7 @@ export function CareerEventCard({
           max={20}
           value={e.growth}
           onChange={(growth) => patch({ growth })}
+          error={errors[`${prefix}.growth`]}
         />
         <p className="hint">
           Base changes at the beginning of this month, then on role
@@ -201,6 +180,7 @@ export function CareerEventCard({
                   unit="USD / grant"
                   value={e.awardValue}
                   onChange={(awardValue) => patch({ awardValue })}
+                  error={errors[`${prefix}.awardValue`]}
                   hint="Set $0 for no award. To enter a custom schedule, add a standalone equity grant linked to this employment."
                 />
                 <TemplateField
@@ -224,6 +204,7 @@ export function CareerEventCard({
               unit="USD / grant"
               value={e.refresherValue}
               onChange={(refresherValue) => patch({ refresherValue })}
+              error={errors[`${prefix}.refresherValue`]}
             />
             <NumberField
               label="First refresher after role starts"
@@ -233,6 +214,7 @@ export function CareerEventCard({
               max={120}
               integer
               onChange={(refresherAfter) => patch({ refresherAfter })}
+              error={errors[`${prefix}.refresherAfter`]}
             />
             <NumberField
               label="Role refresher award frequency"
@@ -242,6 +224,7 @@ export function CareerEventCard({
               max={120}
               integer
               onChange={(refresherEvery) => patch({ refresherEvery })}
+              error={errors[`${prefix}.refresherEvery`]}
             />
             <TemplateField
               label="Role refresher vesting"
@@ -300,7 +283,10 @@ export function CareerEventCard({
                       });
                     } else {
                       patch({
-                        employerMatch: e.employerMatch ?? { ...s.employerMatch },
+                        employerMatch: {
+                          ...(e.employerMatch ?? s.employerMatch),
+                          type: s.employerMatch.type === "tiered" ? "tiered" : "simple",
+                        },
                       });
                     }
                   }}
@@ -320,7 +306,6 @@ export function CareerEventCard({
                     prefix={`${prefix}.employerMatch`}
                     errors={errors}
                     onChange={(nextMatch) => patch({ employerMatch: nextMatch })}
-                    baseSalary={Number(e.base)}
                   />
                 )}
                 <p className="hint">
@@ -331,7 +316,7 @@ export function CareerEventCard({
             <p className="shortfall-note">
               Unvested equity awards and unvested 401(k) match linked to the departing employment are forfeited
               before this month’s vests unless explicitly retained. Previously
-              vested {employer?.name ? "employer " : ""}shares and vested 401(k) balances remain owned.
+              vested employer shares and vested 401(k) balances remain owned.
             </p>
           </>
         )}

@@ -342,6 +342,7 @@ export function StartupComparison({
     >
       <p className="eyebrow">STARTUP EQUITY</p>
       <h2 id="startup-comparison-heading">Hypothetical startup proceeds</h2>
+      {series.length > 1 && <p className="hint">Startup offer: {series[startup].name}</p>}
       {paperSpread !== null && (
         <p>
           At the entered 409A value, the full grant has an illustrative paper

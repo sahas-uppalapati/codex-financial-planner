@@ -20,7 +20,7 @@ export interface CompanyPreset {
   };
 }
 
-export interface TechLevelPreset {
+interface TechLevelPreset {
   id: string;
   level: string;
   title: string;
@@ -30,7 +30,7 @@ export interface TechLevelPreset {
   promotionMonthsFromPrevious?: number;
 }
 
-export interface CompensationDataPoint {
+interface CompensationDataPoint {
   companyId: string;
   levelId: string;
   locationId: TaxLocation;
@@ -55,7 +55,7 @@ export interface GrowthPreset {
   description: string;
 }
 
-export interface HousingCostPreset {
+interface HousingCostPreset {
   locationId: TaxLocation;
   label: string;
   single: Categories;
@@ -142,7 +142,7 @@ export const housingPresets = Object.fromEntries(
   ]),
 ) as Record<TaxLocation, HousingCostPreset>;
 
-export interface TechProgressionStep {
+interface TechProgressionStep {
   levelId: string;
   levelName: string;
   title: string;

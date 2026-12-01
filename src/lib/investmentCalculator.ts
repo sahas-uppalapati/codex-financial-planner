@@ -9,7 +9,7 @@ export const calculatorModes = [
   { id: "starting", label: "Starting balance needed" },
   { id: "return", label: "Required return" },
 ] as const;
-export type CalculatorMode = (typeof calculatorModes)[number]["id"];
+type CalculatorMode = (typeof calculatorModes)[number]["id"];
 export type CalculatorSource = "standalone" | "career";
 export interface CalculatorDraft {
   source: CalculatorSource;

@@ -3,7 +3,7 @@ import { useId } from "react";
 interface Props {
   label: string;
   value: string;
-  onChange: (value: string) => void;
+  onChange?: (value: string) => void;
   unit?: string;
   error?: string;
   hint?: string;
@@ -21,22 +21,23 @@ export function Field({
   const id = useId();
   const hasHint = Boolean(hint && hint.toLowerCase() !== label.toLowerCase());
   const describedBy =
-    [error ? `${id}-error` : null, hasHint ? `${id}-help` : null]
+    [error ? `${id}-error` : null, unit ? `${id}-unit` : null, hasHint ? `${id}-help` : null]
       .filter(Boolean)
       .join(" ") || undefined;
 
   return (
     <div className="field">
-      <label htmlFor={id}>
-        <span className="field-label-text">{label}</span>
-        {unit && <span className="unit-label">{unit}</span>}
-      </label>
+      <div className="field-heading">
+        <label htmlFor={id}>{label}</label>
+        {unit && <span className="unit-label" id={`${id}-unit`}>{unit}</span>}
+      </div>
       <Input
         id={id}
         type="text"
         inputMode={integer ? "numeric" : "decimal"}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={onChange ? (e) => onChange(e.target.value) : undefined}
+        readOnly={!onChange}
         aria-invalid={!!error}
         aria-describedby={describedBy}
         autoComplete="off"

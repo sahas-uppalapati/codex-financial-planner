@@ -1,6 +1,6 @@
 import { money, percent } from "../lib/format";
 import type { PlannerV2 } from "../lib/planner";
-import type { TaxResultSeries } from "./TaxBreakdownTable";
+import type { ResultSeries } from "./TaxBreakdownTable";
 
 export function CashFlowPanel({
   state,
@@ -8,7 +8,7 @@ export function CashFlowPanel({
   activeYear,
 }: {
   state: PlannerV2;
-  series: TaxResultSeries[];
+  series: ResultSeries[];
   activeYear: number;
 }) {
   return (
@@ -20,7 +20,7 @@ export function CashFlowPanel({
       <details>
         <summary>About timing and cash</summary>
         <p className="hint">
-          {state.scenarios.some((s) => s.taxProfile.filing === "joint")
+          {series.some((s) => state.scenarios[s.index].taxProfile.filing === "joint")
             ? "Joint-filing scenarios show household wages, taxes, benefits and savings. "
             : ""}
           Projection years run January through December; career changes take

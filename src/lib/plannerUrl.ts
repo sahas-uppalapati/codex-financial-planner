@@ -1,6 +1,6 @@
 import { parseStartupSession, type StartupSession } from "./startupComparison";
 import type { PlannerV2 } from "./planner";
-import { defaultPlanner, numberError, taxLocations, totalBudget } from "./planner";
+import { defaultPlanner, numberError, taxLocations } from "./planner";
 import { fieldError } from "./model";
 import { loadPlanner, PLANNER_KEY } from "./plannerStorage";
 
@@ -200,148 +200,11 @@ export function parsePlannerUrlParams(search: string): {
   return { mode, hasCustomParams: hasParams, valid, applyTo };
 }
 
-/**
- * Serializes the current scenario / planner state into clean search parameters for sharing.
- */
-export function buildPlannerSearchString(
-  planner: PlannerV2,
-  quickMode: boolean,
-): string {
-  const params = new URLSearchParams();
-  const s0 = planner.scenarios[0];
-  const defaults = defaultPlanner();
-  const defaultS0 = defaults.scenarios[0];
-  const defaultShared = defaults.shared;
-
-  params.set("share", "1");
-  params.set("mode", quickMode ? "quick" : "detailed");
-
-  const monthlyExpenses = totalBudget(s0);
-  const defaultMonthlyExpenses = totalBudget(defaultS0);
-
-  if (s0.base !== defaultS0.base) params.set("salary", s0.base);
-  if (monthlyExpenses !== defaultMonthlyExpenses) {
-    params.set("expenses", String(monthlyExpenses));
-  }
-  if (planner.shared.starting !== defaultShared.starting) {
-    params.set("savings", planner.shared.starting);
-  }
-  if (s0.taxProfile.location !== defaultS0.taxProfile.location) {
-    params.set("location", s0.taxProfile.location);
-  }
-
-  // Detailed mode additions or non-default values
-  if (s0.bonus && s0.bonus !== "0") params.set("bonus", s0.bonus);
-  if (s0.stock && s0.stock !== "0" && s0.includeStock)
-    params.set("equity", s0.stock);
-  if (s0.growth && s0.growth !== defaultS0.growth)
-    params.set("growth", s0.growth);
-  if (s0.taxProfile.filing !== defaultS0.taxProfile.filing) {
-    params.set("filing", s0.taxProfile.filing);
-  }
-  if (s0.taxProfile.spouseWages && s0.taxProfile.spouseWages !== "0") {
-    params.set("spouse_salary", s0.taxProfile.spouseWages);
-  }
-  if (s0.employerMatch?.type === "simple") {
-    if (
-      s0.employerMatch.rate &&
-      s0.employerMatch.rate !== defaultS0.employerMatch.rate
-    ) {
-      params.set("match_rate", s0.employerMatch.rate);
-    }
-    if (
-      s0.employerMatch.payPercent &&
-      s0.employerMatch.payPercent !== defaultS0.employerMatch.payPercent
-    ) {
-      params.set("match_percent", s0.employerMatch.payPercent);
-    }
-  }
-  if (planner.shared.years !== defaultShared.years) {
-    params.set("years", planner.shared.years);
-  }
-  if (planner.shared.returns !== defaultShared.returns) {
-    params.set("returns", planner.shared.returns);
-  }
-  if (planner.shared.inflation !== defaultShared.inflation) {
-    params.set("inflation", planner.shared.inflation);
-  }
-
-  const query = params.toString();
-  return query ? `?${query}` : "";
-}
-
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   return v !== null && typeof v === "object" && !Array.isArray(v);
 }
 
-/**
- * Computes a minimal delta between the current state and default planner inputs.
- * When comparison is disabled, untouched second scenario inputs are omitted completely.
- */
-export function diffPlannerState(
-  target: PlannerV2,
-): Record<string, unknown> | undefined {
-  const defaults = defaultPlanner();
-
-  function diffValues(base: unknown, curr: unknown): unknown {
-    if (base === curr) return undefined;
-    if (!isPlainObject(base) || !isPlainObject(curr)) {
-      if (Array.isArray(base) && Array.isArray(curr)) {
-        if (JSON.stringify(base) === JSON.stringify(curr)) return undefined;
-        return curr;
-      }
-      return curr;
-    }
-    const diff: Record<string, unknown> = {};
-    let hasDiff = false;
-    for (const key of Object.keys(curr)) {
-      const d = diffValues(base[key], curr[key]);
-      if (d !== undefined) {
-        diff[key] = d;
-        hasDiff = true;
-      }
-    }
-    return hasDiff ? diff : undefined;
-  }
-
-  const result: Record<string, unknown> = {};
-  let changed = false;
-
-  if (target.comparison !== defaults.comparison) {
-    result.comparison = target.comparison;
-    changed = true;
-  }
-
-  const sharedDiff = diffValues(defaults.shared, target.shared) as
-    | Record<string, unknown>
-    | undefined;
-  if (sharedDiff) {
-    result.shared = sharedDiff;
-    changed = true;
-  }
-
-  const s0Diff = diffValues(defaults.scenarios[0], target.scenarios[0]) as
-    | Record<string, unknown>
-    | undefined;
-  const s1Diff =
-    target.comparison ||
-    JSON.stringify(defaults.scenarios[1]) !==
-      JSON.stringify(target.scenarios[1])
-      ? (diffValues(defaults.scenarios[1], target.scenarios[1]) as
-          | Record<string, unknown>
-          | undefined)
-      : undefined;
-
-  if (s0Diff || s1Diff) {
-    result.scenarios = s1Diff ? [s0Diff ?? {}, s1Diff] : [s0Diff ?? {}];
-    changed = true;
-  }
-
-  return changed ? result : undefined;
-}
-
-/** Reconstructs a full PlannerV2 state by applying a sparse delta over default inputs. */
-export function applyPlannerDelta(delta: unknown): PlannerV2 {
+function applyPlannerDelta(delta: unknown): PlannerV2 {
   const result = defaultPlanner();
   if (!isPlainObject(delta)) return result;
 
@@ -415,24 +278,6 @@ export function readFullPlannerLink(
   } catch {
     throw new Error("This plan link is invalid. Your saved plan was kept.");
   }
-}
-
-export function fullPlannerUrl(
-  url: string,
-  state: PlannerV2 | null,
-  quickMode = false,
-): string {
-  const next = new URL(url);
-  next.search = "";
-  if (state) {
-    const delta = diffPlannerState(state);
-    const payload = delta ? { format: 2, delta } : { format: 2 };
-    if (quickMode) {
-      (payload as Record<string, unknown>).quickMode = true;
-    }
-    next.searchParams.set("plan", JSON.stringify(payload));
-  }
-  return next.toString();
 }
 
 /** Fragment links contain the complete session and never alter the current address. */

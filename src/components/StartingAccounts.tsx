@@ -42,6 +42,7 @@ export function StartingAccounts({
             <SelectField
               label={`Account ${index + 1} type`}
               value={account.type}
+              error={errors[`startingAccounts.${index}`]}
               onChange={(value) => onChange({ ...a, startingAccounts: a.startingAccounts.map((row) => row.id === account.id ? { ...row, type: value as RetirementAccountType } : row) })}
             >
               {(Object.entries(retirementAccountLabels) as [RetirementAccountType, string][]).map(([type, label]) => <option key={type} value={type}>{label}</option>)}
@@ -55,9 +56,10 @@ export function StartingAccounts({
             </SelectField>
             <Field
               label={`${account.owner === "spouse" ? "Spouse" : "Your"} ${retirementAccountLabels[account.type]} balance`}
+              unit="$"
               value={account.balance}
               onChange={(balance) => onChange({ ...a, startingAccounts: a.startingAccounts.map((row) => row.id === account.id ? { ...row, balance } : row) })}
-              error={errors[`startingAccounts.${index}.balance`]}
+              error={errors[`startingAccounts.${index}.balance`] || errors[`startingAccounts.${index}.id`]}
             />
             <Button variant="text" size={null} type="button" className="text-button small-text" aria-label={`Remove ${retirementAccountLabels[account.type]} starting balance`} onClick={() => onChange({ ...a, startingAccounts: a.startingAccounts.filter((row) => row.id !== account.id) })}>Remove</Button>
           </div>
@@ -65,7 +67,7 @@ export function StartingAccounts({
         <Button variant="secondary" size={null} type="button" className="secondary small" disabled={a.startingAccounts.length >= 40} onClick={() => onChange({ ...a, startingAccounts: [...a.startingAccounts, { id: uid(), owner: "primary", type: "traditional-401k", balance: "0" }] })}>+ Add retirement account balance</Button>
         {errors.startingAccounts && <p className="error">{errors.startingAccounts}</p>}
         <div className="economic-assumptions">
-          <NumberField label="Projection start calendar year" unit="January 1" min={2026} max={2036} integer value={a.startYear} onChange={(v) => shared("startYear", v)} />
+          <NumberField label="Projection start calendar year" unit="January 1" min={2026} max={2036} integer value={a.startYear} onChange={(v) => shared("startYear", v)} error={errors.startYear} />
           <div className="two-cols">
             {(["returns", "inflation"] as const).map((field) => {
               const preset = economicPresets[field];
@@ -90,7 +92,7 @@ export function StartingAccounts({
               );
             })}
           </div>
-          <NumberField label="Annual tax-threshold inflation" unit="%" max={10} value={a.taxInflation} onChange={(v) => shared("taxInflation", v)} />
+          <NumberField label="Annual tax-threshold inflation" unit="%" max={10} value={a.taxInflation} onChange={(v) => shared("taxInflation", v)} error={errors.taxInflation} />
         </div>
       </div>
     </details>

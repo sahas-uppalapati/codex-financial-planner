@@ -14,15 +14,8 @@ import {
   Toggle,
 } from "./EditorFields";
 import { money } from "../lib/format";
-import {
-  TreatmentField,
-  TemplateField,
-  EmploymentField,
-} from "./equity/EquityFields";
 import { GrantCard } from "./equity/GrantCard";
 import { RefresherCard } from "./equity/RefresherCard";
-
-export { TreatmentField, TemplateField, EmploymentField };
 
 export function EquityEditor({
   s,
@@ -94,6 +87,7 @@ export function EquityEditor({
               unit="USD / year"
               value={s.stock}
               onChange={(stock) => onChange({ ...s, stock })}
+              error={errors.stock}
             />
             <Toggle
               label="Include legacy annual stock (sold each December)"
@@ -141,7 +135,7 @@ export function EquityEditor({
             </button>
             <div className="section-label">
               <h3>Recurring refresher awards</h3>
-              <span className="optional">None assumed</span>
+              <span className="optional">{s.refreshers.length || "None entered"}</span>
             </div>
             {s.refreshers.map((r, index) => (
               <RefresherCard
@@ -229,12 +223,14 @@ export function EquityEditor({
                 <TextField
                   label={`Employer ${index + 1} name`}
                   value={issuer.name}
+                  error={errors[`issuers.${index}.name`]}
                   onChange={(name) => patchIssuer(issuer.id, { name })}
                 />
                 <NumberField
                   label={`${issuer.name} starting share price`}
                   unit="USD / share"
                   value={issuer.price}
+                  error={errors[`issuers.${index}.price`]}
                   min={0.01}
                   max={1000000}
                   onChange={(price) => patchIssuer(issuer.id, { price })}
@@ -243,6 +239,7 @@ export function EquityEditor({
                   label={`${issuer.name} annual share appreciation`}
                   unit="%"
                   value={issuer.appreciation}
+                  error={errors[`issuers.${index}.appreciation`]}
                   min={-99.9}
                   max={100}
                   onChange={(appreciation) =>
@@ -253,6 +250,7 @@ export function EquityEditor({
                   label={`${issuer.name} starting vested shares`}
                   unit="shares"
                   value={issuer.startingShares}
+                  error={errors[`issuers.${index}.startingShares`]}
                   max={1000000000}
                   onChange={(startingShares) =>
                     patchIssuer(issuer.id, { startingShares })
@@ -262,6 +260,7 @@ export function EquityEditor({
                   label={`${issuer.name} starting share cost basis`}
                   unit="USD total"
                   value={issuer.startingBasis}
+                  error={errors[`issuers.${index}.startingBasis`]}
                   max={1e12}
                   onChange={(startingBasis) =>
                     patchIssuer(issuer.id, { startingBasis })

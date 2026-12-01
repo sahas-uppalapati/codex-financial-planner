@@ -1,23 +1,16 @@
 import { describe, expect, it } from "vitest";
 import {
-  applyCompensation,
   applyLocation,
   compensationPresets,
   compensationRegions,
-  compensationStatus,
-  findCompensation,
   locationPresets,
-  locationStatus,
 } from "../data/presets";
 import {
   defaultState,
   monthlyExpenses,
-  toInput,
-  toShared,
-  project,
 } from "./model";
-import { loadState, saveState, STORAGE_KEY } from "./storage";
-import { csvCell, projectionCsv } from "./csv";
+import { loadState, STORAGE_KEY } from "./storage";
+import { csvCell } from "./csv";
 import { buildTechProgressionEvents, findTechCompPoint, getTechProgressionTimeline, techCompanies, techLevels } from "../data/techCompPresets";
 import { taxLocations } from "./planner";
 const memoryStorage = () => {
@@ -74,23 +67,6 @@ describe("presets and persistence", () => {
     expect(la.annualPublished.transportation).toBe(8681);
     expect(la.source).toBe("https://livingwage.mit.edu/counties/06037");
   });
-  it.each(compensationPresets)(
-    "applies verified compensation $id without affecting other fields",
-    (p) => {
-      const original = defaultState().scenarios[0],
-        applied = applyCompensation(original, p);
-      expect(applied).toMatchObject({
-        base: String(p.base),
-        stock: String(p.stockKind === "annualized" ? p.stock : 0),
-        bonus: String(p.bonusProjection),
-        tax: original.tax,
-        expenses: original.expenses,
-        includeStock: false,
-      });
-      expect(compensationStatus(applied)).toContain(p.company);
-      expect(compensationStatus({ ...applied, base: "1" })).toBe("Customized");
-    },
-  );
   it.each(locationPresets)(
     "applies budget $id without affecting compensation or tax",
     (p) => {
@@ -103,13 +79,6 @@ describe("presets and persistence", () => {
       expect(monthlyExpenses(applied)).toBe(
         Object.values(p.expenses).reduce((a, b) => a + Number(b), 0),
       );
-      expect(locationStatus(applied)).toContain("Minimum needs");
-      expect(
-        locationStatus({
-          ...applied,
-          expenses: { ...applied.expenses, food: "1" },
-        }),
-      ).toBe("Customized");
     },
   );
   it.each(locationPresets)(
@@ -135,18 +104,6 @@ describe("presets and persistence", () => {
       );
     },
   );
-  it("does not apply a preset when selector values alone change", () => {
-    const s = defaultState().scenarios[0];
-    const changed = {
-      ...s,
-      company: "Apple",
-      stage: "senior",
-      location: "seattle",
-    };
-    expect(findCompensation(changed)).toBeDefined();
-    expect(changed.base).toBe("100000");
-    expect(monthlyExpenses(changed)).toBe(3000);
-  });
   it("omits incompatible or unverified presets", () => {
     expect(findTechCompPoint("constructor", "l4", "seattle")).toBeUndefined();
     expect(getTechProgressionTimeline("constructor", "l4", "seattle")).toEqual([]);
@@ -171,7 +128,7 @@ describe("presets and persistence", () => {
       s = defaultState();
     // Simulate legacy v1 save with old appliedCompensation format "meta-entry"
     s.scenarios[0].appliedCompensation = "meta-entry";
-    saveState(storage, s);
+    storage.setItem(STORAGE_KEY, JSON.stringify(s));
     const restored = loadState(storage);
     expect(restored.message).toBe("");
     expect(restored.state.scenarios[0].appliedCompensation).toBe("meta-entry-united-states");
@@ -182,23 +139,15 @@ describe("presets and persistence", () => {
     s.comparison = true;
     s.scenarios[0] = {
       ...applyLocation(
-        applyCompensation(s.scenarios[0], compensationPresets[0]),
+        s.scenarios[0],
         locationPresets[1],
       ),
+      appliedCompensation: compensationPresets[0].id,
       base: "150001",
       company: "Apple",
       location: "boston",
     };
-    expect(saveState(storage, s)).toBe(true);
-    expect(loadState(storage).state).toEqual(s);
-  });
-  it("does not overwrite the last valid save with invalid inputs", () => {
-    const storage = memoryStorage(),
-      s = defaultState();
-    saveState(storage, s);
-    const invalid = structuredClone(s);
-    invalid.scenarios[0].base = "";
-    expect(saveState(storage, invalid)).toBe(false);
+    storage.setItem(STORAGE_KEY, JSON.stringify(s));
     expect(loadState(storage).state).toEqual(s);
   });
   it.each([
@@ -213,36 +162,16 @@ describe("presets and persistence", () => {
     expect(loadState(storage).state).toEqual(defaultState());
     expect(loadState(storage).message).toBeTruthy();
   });
-  it("handles unavailable storage and write quotas", () => {
+  it("handles unavailable legacy storage", () => {
     const storage = {
       getItem: () => {
         throw Error("denied");
       },
-      setItem: () => {
-        throw Error("quota");
-      },
     };
     expect(loadState(storage).state).toEqual(defaultState());
-    expect(saveState(storage, defaultState())).toBe(false);
   });
 });
 describe("CSV export", () => {
-  it("exports both scenarios including starting balance and stock components", () => {
-    const s = defaultState(),
-      shared = toShared(s.shared);
-    const csv = projectionCsv(
-      s.scenarios.map((s) => ({
-        name: s.name,
-        rows: project(toInput(s), shared),
-      })),
-      shared.starting,
-    );
-    expect(csv).toContain("Columbus offer");
-    expect(csv).toContain("Seattle offer");
-    expect(csv).toContain("After-tax stock contribution");
-    expect(csv.split("\r\n")).toHaveLength(23);
-    expect(csv).toContain('"60000"');
-  });
   it("quotes names and prevents formula injection without changing numeric negative balances", () => {
     expect(csvCell('"Offer, A"')).toBe('"""Offer, A"""');
     expect(csvCell(" =1+2")).toBe('"\' =1+2"');

@@ -129,16 +129,11 @@ export function DecisionTools({
                         : "Calculation failed. Check the inputs."}
               </p>
             )}
-            <details>
-              <summary>How this estimate works</summary>
-              <p>
-                The target is the other offer's annual cash surplus, excluding
-                sold stock, startup outcomes and employer match. Household
-                wages, taxes, benefits, expenses and savings remain modeled.
-                Later career-event salaries stay unchanged; this is an estimate,
-                not a guaranteed minimum.
-              </p>
-            </details>
+            <p className="hint">
+              The target is the other offer's annual cash surplus, excluding
+              sold stock, startup outcomes and employer match. Later career-event
+              salaries stay fixed.
+            </p>
           </details>
         </section>
       )}
