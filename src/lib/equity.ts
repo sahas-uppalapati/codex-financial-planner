@@ -8,7 +8,7 @@ import type {
 } from "./planner";
 import { monthIndex, monthLabel, scheduleError } from "./planner";
 import { templateSchedule } from "../data/vesting";
-export interface EmploymentPeriod {
+interface EmploymentPeriod {
   id: string;
   issuerId: string;
   start: number;
@@ -25,7 +25,7 @@ export interface EquityVest {
   value: number;
   treatment: "sell" | "hold";
 }
-export interface Forfeiture {
+interface Forfeiture {
   grantId: string;
   grantName: string;
   issuerId: string;
@@ -313,11 +313,4 @@ export function buildEquity(s: ScenarioV2, a: AssumptionsV2): EquityPlan {
       });
   }
   return { grants, vests, forfeitures, employment };
-}
-export function eventAtMonth(
-  events: CareerEvent[],
-  month: number,
-  startYear: number,
-): CareerEvent | undefined {
-  return events.find((e) => monthIndex(e.month, startYear) === month);
 }

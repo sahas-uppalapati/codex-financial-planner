@@ -2,7 +2,8 @@
   .scenario-form {
     padding: 0 18px 18px;
   }
-  label {
+  label,
+  .field-label {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
@@ -18,6 +19,17 @@
   }
   .field label {
     flex-wrap: wrap;
+  }
+  .field-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0 6px;
+    margin-bottom: 6px;
+  }
+  .field-heading label {
+    margin-bottom: 0;
   }
   .field-help {
     margin-top: 4px;
@@ -59,8 +71,7 @@
   }
   .pill-selector,
   .quick-chip-row,
-  .button-row,
-  .hero-strategy-row {
+  .button-row {
     display: flex;
     gap: 5px;
     flex-wrap: wrap;
@@ -364,15 +375,6 @@
   }
   .hero-control-group {
     min-width: 0;
-  }
-  .hero-strategy-row {
-    margin: 10px 0;
-  }
-  .max-optimal-hero-btn {
-    background: var(--primary);
-    color: white;
-    font-size: 11px;
-    min-height: 32px;
   }
   .tech-estimator-hero > .hint {
     margin: 12px 0;

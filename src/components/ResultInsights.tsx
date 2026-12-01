@@ -1,19 +1,13 @@
-import type { Projection } from "../lib/projection";
+import type { ResultSeries } from "./TaxBreakdownTable";
 import { comparisonIndicators, incomeBreakdown } from "../lib/resultInsights";
 import { money } from "../lib/format";
-
-interface Series {
-  name: string;
-  index: number;
-  projection: Projection;
-}
 
 export function ResultInsights({
   series,
   year,
   view,
 }: {
-  series: Series[];
+  series: ResultSeries[];
   year: number;
   view: "income" | "comparison";
 }) {

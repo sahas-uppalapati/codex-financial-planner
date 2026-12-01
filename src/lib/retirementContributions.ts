@@ -8,7 +8,7 @@ export interface IraContributionRequest {
   megaBackdoor: number;
 }
 
-export interface IraContributionFunding extends IraContributionRequest {
+interface IraContributionFunding extends IraContributionRequest {
   deductibleTraditional: number;
   convertedBackdoor: number;
   convertedMegaBackdoor: number;

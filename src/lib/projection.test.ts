@@ -293,6 +293,15 @@ describe("monthly career and investment engine", () => {
     s.base = "100000";
     expect(projectScenario(s, p.shared).rows[0].retirementContribution).toBeCloseTo(24500, 8);
   });
+  it("ignores spouse retirement drafts in a single-filing projection", () => {
+    const p = fixture();
+    const s = p.scenarios[0];
+    const expected = projectScenario(s, p.shared).rows[0].endingBalance;
+    s.retirementTargets.spouse.workplace401k.amount = "invalid";
+    expect(projectScenario(s, p.shared).rows[0].endingBalance).toBe(expected);
+    s.taxProfile.filing = "joint";
+    expect(plannerScenarioErrors(s, p.shared)["retirementTargets.spouse.workplace401k.amount"]).toBeTruthy();
+  });
   it("keeps annual 401(k) targets global when switching jobs", () => {
     const p = fixture(),
       s = p.scenarios[0];

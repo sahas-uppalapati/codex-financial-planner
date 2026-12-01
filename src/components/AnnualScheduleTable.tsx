@@ -2,13 +2,13 @@ import { useState } from "react";
 import { money } from "../lib/format";
 import { retirementAccountLabels } from "../lib/retirement";
 import type { RetirementAccountType } from "../lib/retirement";
-import type { TaxResultSeries } from "./TaxBreakdownTable";
+import type { ResultSeries } from "./TaxBreakdownTable";
 
 export function AnnualScheduleTable({
   series,
   years,
 }: {
-  series: TaxResultSeries[];
+  series: ResultSeries[];
   years: number;
 }) {
   const [tableColumnsMode, setTableColumnsMode] = useState<"full" | "summary">(

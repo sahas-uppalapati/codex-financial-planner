@@ -19,14 +19,14 @@ import { monthlyExpenses } from "./model";
 
 export type TaxStrategyPreference = "traditional" | "roth" | "auto" | "balanced";
 
-export interface RetirementStrategyConfig {
+interface RetirementStrategyConfig {
   targetSavings: number;
   taxPreference: TaxStrategyPreference;
   enableBackdoor: boolean;
   enableMegaBackdoor: boolean;
 }
 
-export interface WaterfallTier {
+interface WaterfallTier {
   id: "match" | "hsa" | "ira" | "unmatched-401k" | "mega-backdoor" | "taxable";
   name: string;
   accountType: string;
@@ -39,7 +39,7 @@ export interface WaterfallTier {
   status: "filled" | "partial" | "skipped" | "ineligible";
 }
 
-export interface StrategyComparison {
+interface StrategyComparison {
   current: {
     total401k: number;
     percent401k: number;
@@ -79,14 +79,14 @@ export interface StrategyComparison {
   };
 }
 
-export interface StrategyPresetOption {
+interface StrategyPresetOption {
   id: "match-only" | "match-hsa" | "match-hsa-ira" | "max-401k" | "max-all" | "surplus";
   label: string;
   amount: number;
   description: string;
 }
 
-export interface RetirementStrategyResult {
+interface RetirementStrategyResult {
   tiers: WaterfallTier[];
   totalAllocated: number;
   targetSavings: number;
@@ -129,7 +129,7 @@ export function calculateMarginalTaxRate(
 /**
  * Estimates uncommitted net cash surplus (gross cash minus baseline taxes and living costs).
  */
-export function estimateNetCashSurplus(
+function estimateNetCashSurplus(
   scenario: ScenarioV2,
   assumptions: AssumptionsV2,
 ): number {

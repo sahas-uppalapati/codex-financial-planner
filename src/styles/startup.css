@@ -71,12 +71,6 @@
   .startup-outcome p {
     margin-top: 10px;
   }
-  .startup-warning {
-    padding: 12px;
-    background: var(--warning-soft);
-    color: var(--warning);
-    border-radius: 6px;
-  }
   .startup-preset-note summary {
     color: var(--muted-foreground);
     font-size: 10px;

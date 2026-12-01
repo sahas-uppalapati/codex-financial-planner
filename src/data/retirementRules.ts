@@ -1,4 +1,4 @@
-export interface RetirementRuleSource {
+interface RetirementRuleSource {
   title: string;
   url: string;
   taxYear: 2026;

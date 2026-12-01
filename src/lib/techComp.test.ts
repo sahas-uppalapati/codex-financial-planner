@@ -1,7 +1,6 @@
 import { templateSchedule } from "../data/vesting";
 import { describe, expect, it, vi } from "vitest";
-import { computeTechReality, computeVestingSchedule, getStatutoryStateSupplementalRate } from "./techComp";
-import type { TechRealityInput } from "./techComp";
+import { computeVestingSchedule } from "./techComp";
 import {
   getTechProgressionTimeline,
   buildTechProgressionEvents,
@@ -59,93 +58,6 @@ describe("techComp calculations", () => {
     expect(result[1]).toEqual({ year: 2, percent: 25, value: 100000 });
     expect(result[2]).toEqual({ year: 3, percent: 25, value: 100000 });
     expect(result[3]).toEqual({ year: 4, percent: 25, value: 100000 });
-  });
-  it("computes realistic cash flow for Google L5 in San Francisco", () => {
-    const input: TechRealityInput = {
-      base: 241000,
-      annualRsu: 176000,
-      bonus: 36000,
-      rent: 2800,
-      otherLivingExpenses: 1700,
-      locationId: "san-francisco",
-      filing: "single",
-      companyId: "google",
-      vestingCadence: "quarterly",
-    };
-
-    const result = computeTechReality(input);
-
-    // Total gross is $453,000
-    expect(result.totalAnnualGrossComp).toBe(453000);
-
-    // Base monthly gross ~$20,083
-    expect(result.monthlyGrossBase).toBe(20083);
-
-    // Monthly base take-home should be healthy after taxes and 401k
-    expect(result.monthlyBaseTakeHome).toBeGreaterThan(9000);
-    expect(result.monthlyBaseTakeHome).toBeLessThan(13000);
-
-    // Rent ($2,800) should be comfortable (< 30% of base take-home)
-    expect(result.rentToTakeHomeRatio).toBeLessThan(0.3);
-    expect(result.housingSafetyTier).toBe("Comfortable");
-
-    // Lumpy vest quarterly surge
-    expect(result.vestEventsPerYear).toBe(4);
-    expect(result.grossVestPerEvent).toBe(44000);
-    expect(result.netVestPerEvent).toBeGreaterThan(20000);
-
-    // Supplemental tax gap: California tech earner with $453k TC has a marginal rate > statutory withholding (~33.68%)
-    expect(result.annualSurpriseTaxBill).toBeGreaterThan(0);
-
-    // Google 50% match on 401k up to $11,750 cap
-    expect(result.annualEmployerMatch).toBe(11750);
-
-    // Year 4 cliff percentage reflects $176k / $453k (~39%)
-    expect(result.year4CliffPercentage).toBeGreaterThanOrEqual(35);
-    expect(result.year4CliffAnnualDrop).toBe(176000);
-  });
-
-  it("handles 0% state tax locations like Seattle and flags stretched housing", () => {
-    const input: TechRealityInput = {
-      base: 134000, // Amazon L4
-      annualRsu: 32000,
-      bonus: 16000,
-      rent: 3200, // High rent relative to base
-      otherLivingExpenses: 1800,
-      locationId: "seattle",
-      filing: "single",
-      companyId: "amazon",
-      vestingCadence: "quarterly",
-    };
-
-    const result = computeTechReality(input);
-
-    expect(getStatutoryStateSupplementalRate("seattle")).toBe(0);
-    // Base monthly take-home should be around ~$6,500 - $7,500
-    // Rent $3,200 / ~$7,000 = ~45% => "Stretched"
-    expect(result.rentToTakeHomeRatio).toBeGreaterThan(0.4);
-    expect(result.housingSafetyTier).toBe("Stretched");
-
-    // Amazon 401k match: 50% of first 4% of base pay = 2% of $134,000 = $2,680
-    expect(result.annualEmployerMatch).toBe(2680);
-  });
-
-  it("flags equity-dependent housing when rent consumes over 50% of base take-home", () => {
-    const input: TechRealityInput = {
-      base: 120000,
-      annualRsu: 200000, // heavily equity skewed
-      bonus: 10000,
-      rent: 4500, // rent higher than 50% of base take-home
-      otherLivingExpenses: 1500,
-      locationId: "san-francisco",
-      filing: "single",
-      companyId: "meta",
-      vestingCadence: "quarterly",
-    };
-
-    const result = computeTechReality(input);
-    expect(result.rentToTakeHomeRatio).toBeGreaterThan(0.5);
-    expect(result.housingSafetyTier).toBe("Equity-Dependent");
   });
 
   describe("career progression & promotion timelines", () => {

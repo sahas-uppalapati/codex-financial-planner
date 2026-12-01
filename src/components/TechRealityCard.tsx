@@ -1,13 +1,13 @@
-import type { ScenarioV2, AssumptionsV2 } from "../lib/planner";
+import type { ScenarioV2 } from "../lib/planner";
 import { computeVestingSchedule } from "../lib/techComp";
 import { money } from "../lib/format";
 
 interface TechRealityCardProps {
   scenario: ScenarioV2;
-  assumptions?: AssumptionsV2;
+  scenarioName?: string;
 }
 
-export function TechRealityCard({ scenario }: TechRealityCardProps) {
+export function TechRealityCard({ scenario, scenarioName }: TechRealityCardProps) {
   const annualRsu = Number(scenario.stock) || 0;
   const primaryGrant = scenario.grants?.[0];
   const grantSchedule = primaryGrant?.schedule;
@@ -26,7 +26,7 @@ export function TechRealityCard({ scenario }: TechRealityCardProps) {
     <section className="cash-panel tech-breakdown-panel" aria-label="Equity vesting details">
       <div className="panel-heading">
         <div>
-          <p className="eyebrow">EQUITY VESTING</p>
+          <p className="eyebrow">EQUITY VESTING{scenarioName ? ` · ${scenarioName}` : ""}</p>
           <h2 id="vesting-heading">4-Year Equity Vesting Schedule</h2>
         </div>
         <div className="summary-chips">

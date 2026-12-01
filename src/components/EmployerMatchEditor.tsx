@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { EmployerMatch } from "../lib/planner";
 import { NumberField, SelectField } from "./EditorFields";
 
@@ -11,13 +12,18 @@ export function EmployerMatchFields({
   prefix?: string;
   errors?: Record<string, string>;
   onChange: (m: EmployerMatch) => void;
-  baseSalary?: number;
-  employeeRate?: number;
-  onApplyTarget?: (rate: number) => void;
-  onMaximizeTarget?: () => void;
 }) {
   const isTiered = match.type === "tiered";
   const hasCap = Number(match.cap) > 0;
+  const hasErrors = Object.keys(errors).some(
+    (k) => k === prefix || k.startsWith(`${prefix}.`),
+  );
+  const [advancedOpen, setAdvancedOpen] = useState(
+    () => isTiered || hasCap || hasErrors,
+  );
+  useEffect(() => {
+    if (isTiered || hasErrors) setAdvancedOpen(true);
+  }, [isTiered, hasErrors]);
 
   return (
     <div className="employer-match-fields">
@@ -29,12 +35,7 @@ export function EmployerMatchFields({
             max={100}
             value={match.type === "none" || match.type === "unsure" ? "0" : match.rate}
             onChange={(v) => {
-              const r = Number(v);
-              onChange({
-                ...match,
-                type: r > 0 ? "simple" : match.type === "unsure" ? "unsure" : "none",
-                rate: v,
-              });
+              onChange({ ...match, type: "simple", rate: v });
             }}
             error={errors[`${prefix}.rate`]}
           />
@@ -57,13 +58,15 @@ export function EmployerMatchFields({
 
       <details
         className="match-advanced-details"
-        open={isTiered || hasCap || match.type === "none" || match.type === "unsure" || undefined}
+        open={advancedOpen}
+        onToggle={(e) => setAdvancedOpen(e.currentTarget.open)}
       >
         <summary>Advanced match options <span className="optional">Tiered, caps & formulas</span></summary>
         <div className="details-body">
           <SelectField
             label="Match formula"
-            value={match.type || "simple"}
+            value={match.type}
+            error={errors[prefix]}
             onChange={(value) => {
               const nextType = value as EmployerMatch["type"];
               onChange({
@@ -159,7 +162,6 @@ export function EmployerMatchFields({
         </div>
       </details>
 
-      {errors[prefix] && <p className="error">{errors[prefix]}</p>}
     </div>
   );
 }

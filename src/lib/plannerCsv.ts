@@ -2,7 +2,7 @@ import { csvCell, downloadCsv } from "./csv";
 import type { Projection } from "./projection";
 import { retirementAccountLabels } from "./retirement";
 import type { RetirementAccountType } from "./retirement";
-export interface ExportScenario {
+interface ExportScenario {
   name: string;
   projection: Projection;
 }

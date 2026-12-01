@@ -391,7 +391,7 @@ test("held stock stays out of spendable cash", async ({ page }) => {
   }, plan);
   await page.goto("/");
   await expect(page.getByTestId("quick-cash-0")).toContainText("$7,000");
-  await page.getByLabel("Annual stock / RSUs").fill("30000");
+  await expect(page.getByLabel("Annual stock / RSUs")).not.toBeEditable();
   const saved = await page.evaluate(() =>
     JSON.parse(localStorage.getItem("careerworth:v3")!),
   );
@@ -857,6 +857,12 @@ test("keyboard controls open editors, switch scenarios and inspect chart years",
   await taxes.focus();
   await page.keyboard.press("Enter");
   await expect(page.getByLabel("Tax calculation")).toBeVisible();
+  const expandAll = page.getByRole("button", { name: "Expand all sections" });
+  await expandAll.click();
+  await expect(page.getByRole("button", { name: "Collapse all sections" })).toBeVisible();
+  await taxes.click();
+  await expect(expandAll).toBeVisible();
+  await taxes.click();
   await page.getByLabel("Tax calculation").focus();
   await page.keyboard.press("m");
   await page.keyboard.press("Enter");

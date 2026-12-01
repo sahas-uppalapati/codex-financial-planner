@@ -97,6 +97,12 @@ test("a fresh plan ignores orphaned startup inputs and restores both input sets 
     .click();
   await page.getByRole("button", { name: /Seattle offer/ }).click();
   await expect(page.getByLabel("Number of options")).toHaveValue("5678");
+  const startupHeading = page.getByRole("heading", { name: "Hypothetical startup proceeds" });
+  await expect(startupHeading).toBeVisible();
+  await page.getByRole("button", { name: "Remove comparison" }).click();
+  await expect(startupHeading).toHaveCount(0);
+  await page.getByRole("button", { name: "Add comparison" }).click();
+  await expect(page.getByLabel("Number of options")).toHaveValue("5678");
   await page.getByRole("button", { name: /Amazon L4/ }).click();
   await page.getByLabel("This is a startup offer").check();
   await expect(page.getByLabel("Number of options")).toHaveValue("1234");

@@ -1,5 +1,5 @@
 import { Input } from "./ui/input";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef } from "react";
 import type { ComponentProps, ReactNode } from "react";
 import { Field } from "./Field";
 import { numberError } from "../lib/planner";
@@ -172,18 +172,17 @@ export function AutoDetails({
   ...props
 }: { hasErrors?: boolean } & Omit<
   ComponentProps<"details">,
-  "open" | "onToggle"
+  "open" | "ref"
 >) {
-  const [expanded, setExpanded] = useState(hasErrors);
+  const details = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
-    if (hasErrors) setExpanded(true);
+    if (hasErrors && details.current) details.current.open = true;
   }, [hasErrors]);
   return (
     <details
       {...props}
       className={`${className} ${hasErrors ? "has-errors" : ""}`.trim()}
-      open={expanded}
-      onToggle={(e) => setExpanded(e.currentTarget.open)}
+      ref={details}
     />
   );
 }

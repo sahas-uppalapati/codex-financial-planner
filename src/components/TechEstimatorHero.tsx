@@ -41,6 +41,15 @@ function availableLevels(companyId: string, locationId: TaxLocation) {
   );
 }
 
+function formatEmployerMatch(match: ScenarioV2["employerMatch"]) {
+  if (match.type === "simple") {
+    return `${match.rate}% up to ${match.payPercent}% of pay`;
+  }
+  if (match.type === "tiered") return "Tiered match";
+  if (match.type === "none") return "No match";
+  return "Unsure · assume no match";
+}
+
 export function TechEstimatorHero({
   allowInitialPreset,
   scenario,
@@ -294,7 +303,7 @@ export function TechEstimatorHero({
     );
   }
 
-  function handleLocationChange(locationId: TaxLocation) {
+  function applyLocationOrFiling(locationId: TaxLocation, filing: "single" | "joint") {
     const companyId = selectedCompanyId || "google";
     const levelId = selectedLevelId || "l5";
     setSelectedCompanyId(companyId);
@@ -303,21 +312,6 @@ export function TechEstimatorHero({
       companyId,
       levelId,
       locationId,
-      selectedFiling,
-      activeGrowthId,
-      includeProgression,
-    );
-  }
-
-  function handleFilingChange(filing: "single" | "joint") {
-    const companyId = selectedCompanyId || "google";
-    const levelId = selectedLevelId || "l5";
-    setSelectedCompanyId(companyId);
-    setSelectedLevelId(levelId);
-    applyTechPreset(
-      companyId,
-      levelId,
-      selectedLocationId,
       filing,
       activeGrowthId,
       includeProgression,
@@ -339,20 +333,6 @@ export function TechEstimatorHero({
         ["events"],
       );
     }
-  }
-
-  function handleGrowthChange(growthId: GrowthPreset["id"]) {
-    const growth = growthPresets.find((item) => item.id === growthId);
-    if (!growth) return;
-    const shared = { ...assumptions, returns: String(growth.returns) };
-    if (baseline.current) {
-      baseline.current = {
-        ...baseline.current,
-        assumptions: shared,
-        owned: new Set([...baseline.current.owned, "returns"]),
-      };
-    }
-    onAssumptionsChange(shared);
   }
 
   function applyTechPreset(
@@ -515,27 +495,19 @@ export function TechEstimatorHero({
       ) {
         // Keep linked stock settings together when the corresponding grants or
         // issuer have been customized, rather than orphaning a user's grant.
-        const linkedStock = [
+        const linkedStockFields = [
           "stock",
           "stockMode",
           "includeStock",
           "employerId",
           "issuers",
           "grants",
-        ].includes(key);
+        ] as const;
+        const linkedStock = (linkedStockFields as readonly string[]).includes(key);
         const stockSafe =
           fullApply ||
           !linkedStock ||
-          (
-            [
-              "stock",
-              "stockMode",
-              "includeStock",
-              "employerId",
-              "issuers",
-              "grants",
-            ] as const
-          ).every(
+          linkedStockFields.every(
             (field) =>
               old?.owned.has(field) &&
               same(scenario[field], old.scenario[field]),
@@ -607,7 +579,7 @@ export function TechEstimatorHero({
       <div className="hero-selector-grid">
         {/* Company Selector */}
         <div className="hero-control-group">
-          <label className="hero-label">Company</label>
+          <span className="hero-label">Company</span>
           <div
             className="pill-selector"
             role="group"
@@ -629,7 +601,7 @@ export function TechEstimatorHero({
 
         {/* Level Selector */}
         <div className="hero-control-group">
-          <label className="hero-label">Level</label>
+          <span className="hero-label">Level</span>
           <div className="pill-selector" role="group" aria-label="Job Level">
             {currentLevels.map((lvl) => (
               <button
@@ -656,7 +628,7 @@ export function TechEstimatorHero({
             className="hero-select"
             value={selectedLocationId}
             onChange={(e) =>
-              handleLocationChange(e.target.value as TaxLocation)
+              applyLocationOrFiling(e.target.value as TaxLocation, selectedFiling)
             }
           >
             {taxLocations.map((loc) => (
@@ -670,7 +642,7 @@ export function TechEstimatorHero({
 
         {/* Filing & Household Status */}
         <div className="hero-control-group">
-          <label className="hero-label">Household</label>
+          <span className="hero-label">Household</span>
           <div
             className="pill-selector"
             role="group"
@@ -680,7 +652,7 @@ export function TechEstimatorHero({
               type="button"
               className={`pill-btn ${selectedFiling === "single" ? "active" : ""}`}
               aria-pressed={selectedFiling === "single"}
-              onClick={() => handleFilingChange("single")}
+              onClick={() => applyLocationOrFiling(selectedLocationId, "single")}
             >
               Single
             </button>
@@ -688,33 +660,10 @@ export function TechEstimatorHero({
               type="button"
               className={`pill-btn ${selectedFiling === "joint" ? "active" : ""}`}
               aria-pressed={selectedFiling === "joint"}
-              onClick={() => handleFilingChange("joint")}
+              onClick={() => applyLocationOrFiling(selectedLocationId, "joint")}
             >
               Married / Family
             </button>
-          </div>
-        </div>
-
-        {/* Growth Outlook */}
-        <div className="hero-control-group">
-          <label className="hero-label">Market Outlook</label>
-          <div
-            className="pill-selector"
-            role="group"
-            aria-label="Market Outlook"
-          >
-            {growthPresets.map((g) => (
-              <button
-                key={g.id}
-                type="button"
-                className={`pill-btn ${activeGrowthId === g.id ? "active" : ""}`}
-                aria-pressed={activeGrowthId === g.id}
-                onClick={() => handleGrowthChange(g.id)}
-                title={g.description}
-              >
-                {g.shortLabel}
-              </button>
-            ))}
           </div>
         </div>
 
@@ -738,7 +687,6 @@ export function TechEstimatorHero({
           <p className="hint">{selectedCompanyId === "microsoft" ? "No automatic Microsoft promotions are modeled because comparable timing data is unavailable." : selectedCompanyId === "amazon" ? "The L4 to L5 promotion is modeled after 24 months, and L5 to L6 after another 60 months. Promotions are assumptions, not guarantees. A modeled promotion can top up pay using scheduled stock vesting." : "Promotion timing is estimated from differences in average experience. Where annualized stock data is available, a modeled promotion tops up projected compensation for the first four years in the role using cash pay and scheduled stock vesting."}</p>
         </div>
 
-        {/* Optimal Retirement Strategy 1-Click Action */}
       </div>
       {selectedComp?.signOnY1 !== undefined && selectedComp.signOnY2 !== undefined && (
         <div className="preset-sign-on hint">
@@ -840,9 +788,8 @@ export function TechEstimatorHero({
                   {preview.scenario.events.length} (manual events are retained)
                 </li>
                 <li>
-                  Employer match: {scenario.employerMatch.type} →{" "}
-                  {preview.scenario.employerMatch.rate}% up to{" "}
-                  {preview.scenario.employerMatch.payPercent}% of pay
+                  Employer match: {formatEmployerMatch(scenario.employerMatch)}{" "}
+                  → {formatEmployerMatch(preview.scenario.employerMatch)}
                 </li>
                 <li>
                   Monthly living costs:{" "}

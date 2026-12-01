@@ -1,11 +1,11 @@
 import { money } from "../lib/format";
-import type { TaxResultSeries } from "./TaxBreakdownTable";
+import type { ResultSeries } from "./TaxBreakdownTable";
 
 export function MonthlyCashFlowsTable({
   series,
   activeYear,
 }: {
-  series: TaxResultSeries[];
+  series: ResultSeries[];
   activeYear: number;
 }) {
   const activeCalYear = series[0].projection.rows[activeYear].calendarYear;

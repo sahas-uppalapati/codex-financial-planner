@@ -1,7 +1,7 @@
 import { retirementRules2026 } from "../data/retirementRules";
 import type { EmployerMatch, FilingStatus, MatchVestingType } from "./planner";
 
-export type RetirementOwner = "primary" | "spouse";
+type RetirementOwner = "primary" | "spouse";
 export type RetirementAccountType =
   | "traditional-401k"
   | "roth-401k"
@@ -37,7 +37,7 @@ export interface PersonRetirementProfile {
   medicareMonth: string;
 }
 
-export interface AnnualRetirementLimits {
+interface AnnualRetirementLimits {
   employeeDeferral: number;
   employeeDeferralWithCatchUp: number;
   employeeDeferralWithCatchUpAge60To63: number;
@@ -116,13 +116,6 @@ export function employeeDeferralLimit(
   return limits.employeeDeferral + catchUp;
 }
 
-export function employeeDeferralIsCatchUp(
-  yearlyDeferralsBeforeThisDollar: number,
-  limits: AnnualRetirementLimits,
-): boolean {
-  return yearlyDeferralsBeforeThisDollar >= limits.employeeDeferral;
-}
-
 export function definedContributionRoom(
   limits: AnnualRetirementLimits,
   compensation: number,
@@ -149,7 +142,7 @@ function phaseoutRemaining(
   return Math.min(limit, Math.max(200, Math.ceil(remaining / 10) * 10));
 }
 
-export interface IraEligibilityInput {
+interface IraEligibilityInput {
   filing: FilingStatus;
   modifiedAgi: number;
   ownTaxableCompensation: number;
@@ -234,24 +227,7 @@ export function iraEligibility(input: IraEligibilityInput): IraEligibility {
   };
 }
 
-export const matchFormulaPresets = [
-  { label: "50% on first 6%", type: "simple" as const, rate: "50", payPercent: "6", cap: "0" },
-  { label: "100% on first 4%", type: "simple" as const, rate: "100", payPercent: "4", cap: "0" },
-  {
-    label: "100% on 3% + 50% on 2%",
-    type: "tiered" as const,
-    rate: "50",
-    payPercent: "5",
-    cap: "0",
-    tiers: [
-      { rate: "100", payPercent: "3" },
-      { rate: "50", payPercent: "2" },
-    ],
-  },
-  { label: "100% on first 6%", type: "simple" as const, rate: "100", payPercent: "6", cap: "0" },
-];
-
-export const matchVestingPresets: {
+const matchVestingPresets: {
   id: MatchVestingType;
   label: string;
   schedule: string[];

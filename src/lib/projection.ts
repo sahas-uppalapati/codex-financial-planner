@@ -16,14 +16,14 @@ import { retirementAccountLabels } from "./retirement";
 import { annualAge, annualRetirementLimits, calculateEmployerMatch, definedContributionRoom, employeeDeferralLimit, iraEligibility, matchVestedPercent } from "./retirement";
 import { eligibleIraRequests, fundIraRequests } from "./retirementContributions";
 import type { IraContributionRequest } from "./retirementContributions";
-export type RetirementAccountBalances = Record<RetirementAccountType, number>;
-export interface AccountBalances {
+type RetirementAccountBalances = Record<RetirementAccountType, number>;
+interface AccountBalances {
   taxable: number;
   employerStock: number;
   retirement: number;
   hsa: number;
 }
-export interface MonthlyRow {
+interface MonthlyRow {
   month: number;
   date: string;
   role: string;
@@ -206,7 +206,7 @@ function combineWorkers(
 function sumRequest(request: IraContributionRequest): number {
   return request.traditional + request.roth + request.backdoor + request.megaBackdoor;
 }
-export interface ProjectionOptions {
+interface ProjectionOptions {
   /** Hypothetical extra after-tax cash at each month-end; not additional wages. */
   additionalMonthlyDeposit?: number;
 }
@@ -361,7 +361,9 @@ export function projectScenario(s: ScenarioV2, a: AssumptionsV2, options: Projec
       const primaryMedicareActive = within >= primaryHsaMonths;
       const spouseMedicareActive = within >= spouseHsaMonths;
       const primaryTarget = monthlyRetirementTarget(s.retirementTargets.primary, base);
-      const spouseTarget = monthlyRetirementTarget(s.retirementTargets.spouse, spouseCash);
+      const spouseTarget = s.taxProfile.filing === "joint"
+        ? monthlyRetirementTarget(s.retirementTargets.spouse, spouseCash)
+        : { traditional: 0, roth: 0 };
       const primary = allocateBenefits(
         base + bonus,
         s.benefits,
@@ -402,7 +404,9 @@ export function projectScenario(s: ScenarioV2, a: AssumptionsV2, options: Projec
       }
       const match = activeMatch;
       const matchAmount = calculateEmployerMatch(match, base, primary.retirement + (primary.roth401k ?? 0), annualMatchUsed);
-      const spouseMatch = calculateEmployerMatch(s.spouseEmployerMatch, spouseCash, spouse.retirement + (spouse.roth401k ?? 0), annualSpouseMatchUsed);
+      const spouseMatch = s.taxProfile.filing === "joint"
+        ? calculateEmployerMatch(s.spouseEmployerMatch, spouseCash, spouse.retirement + (spouse.roth401k ?? 0), annualSpouseMatchUsed)
+        : 0;
       annualMatchUsed += matchAmount;
       annualSpouseMatchUsed += spouseMatch;
       cashMonths.push({

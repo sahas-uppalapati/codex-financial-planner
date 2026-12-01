@@ -87,15 +87,16 @@ export function RetirementStrategyAdvisor({
     <div className="strategy-advisor-card" aria-labelledby={`${advisorId}-heading`}>
       <div className="strategy-controls">
         <div className="strategy-control-row">
-          <label className="field-label" id={`${advisorId}-heading`}>Target milestone</label>
+          <span className="field-label" id={`${advisorId}-heading`}>Target milestone</span>
           <div className="pill-selector" role="group" aria-label="Savings target presets">
             {simplifiedPresets.map((p) => {
-              const isActive = Math.abs(p.amount - targetAmount) < 10;
+              const isActive = !targetError && p.amount === targetAmount;
               return (
                 <button
                   type="button"
                   key={p.id}
                   className={`pill-btn ${isActive ? "active" : ""}`}
+                  aria-pressed={isActive}
                   onClick={() => handleSelectMilestone(p.amount, p.label)}
                   title={`${p.description} · Click to apply immediately`}
                 >
@@ -115,18 +116,19 @@ export function RetirementStrategyAdvisor({
               setTargetSavingsDraft(v);
               setAppliedNotice(null);
             }}
+            error={targetError ?? undefined}
             hint={targetError ? undefined : `${money(Math.round(targetAmount / 12))}/mo`}
           />
 
           <div>
-            <label className="field-label">Tax advantage preference</label>
+            <span className="field-label">Tax advantage preference</span>
             <div className="pill-selector preference-selector" role="group" aria-label="Tax preference">
               <button
                 type="button"
                 className={`pill-btn ${taxPreference === "traditional" ? "active" : ""}`}
                 onClick={() => setTaxPreference("traditional")}
                 aria-pressed={taxPreference === "traditional"}
-                title="Traditional: Maximize immediate income tax deduction"
+                title="Traditional: Prioritize current tax savings where eligible"
               >
                 Traditional
               </button>
@@ -135,7 +137,7 @@ export function RetirementStrategyAdvisor({
                 className={`pill-btn ${taxPreference === "roth" ? "active" : ""}`}
                 onClick={() => setTaxPreference("roth")}
                 aria-pressed={taxPreference === "roth"}
-                title="Roth: Tax-free retirement growth and withdrawals"
+                title="Roth: Prioritize tax-free qualified withdrawals"
               >
                 Roth
               </button>

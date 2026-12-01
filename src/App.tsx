@@ -16,6 +16,7 @@ import {
   defaultPlanner,
   plannerScenarioErrors,
   plannerSharedErrors,
+  taxLocations,
   validPlanner,
 } from "./lib/planner";
 import { loadPlanner, PLANNER_KEY, savePlanner } from "./lib/plannerStorage";
@@ -310,19 +311,24 @@ export default function App() {
   const sharedErrors = Object.keys(plannerSharedErrors(state.shared)).length > 0;
   const valid = !sharedErrors && !visibleScenarioErrors.some(Boolean);
 
+  const activeStartupScenario =
+    startupScenario !== null && (state.comparison || startupScenario === 0)
+      ? startupScenario
+      : null;
+
   const projectedState = useMemo(
     () =>
-      startupScenario === null
+      activeStartupScenario === null
         ? state
         : {
             ...state,
             scenarios: state.scenarios.map((scenario, index) =>
-              index === startupScenario
+              index === activeStartupScenario
                 ? startupScenarioView(scenario)
                 : scenario,
             ) as PlannerV2["scenarios"],
           },
-    [state, startupScenario],
+    [state, activeStartupScenario],
   );
 
   const calculation = useMemo(() => {
@@ -502,7 +508,7 @@ export default function App() {
                       {scenario.name}: annual base $
                       {Number(scenario.base).toLocaleString("en-US")}, bonus $
                       {Number(scenario.bonus).toLocaleString("en-US")}, tax
-                      location {scenario.taxProfile.location}
+                      location {taxLocations.find((location) => location.id === scenario.taxProfile.location)?.label}
                       {pendingLink.startup.scenario === index
                         ? " (startup selected)"
                         : ""}
@@ -592,7 +598,7 @@ export default function App() {
               entry={calculatorEntry}
               plan={projectedState}
               careerReady={ready}
-              startupActive={startupScenario !== null}
+              startupActive={activeStartupScenario !== null}
               onEditPlan={() => {
                 setDestination("overview");
                 focusSection("planner-input-heading");
@@ -690,7 +696,7 @@ export default function App() {
                   assumptions={state.shared}
                   showName={state.comparison}
                   allowInitialPreset={allowInitialPreset}
-                  startup={startupScenario === active}
+                  startup={activeStartupScenario === active}
                   totalExpenseDraft={currentExpenseDrafts[active]}
                   onTotalExpenseChange={(draft) => {
                     setExpenseDrafts((current) => ({
@@ -704,7 +710,7 @@ export default function App() {
                   }}
                   startupFields={
                     <StartupFields
-                      enabled={startupScenario === active}
+                      enabled={activeStartupScenario === active}
                       onToggle={(enabled) => {
                         setExample(false);
                         setStartupScenario(enabled ? active : null);
@@ -726,6 +732,7 @@ export default function App() {
                   }}
                 />
                 <StartingAccounts
+                  key={resetVersion}
                   assumptions={state.shared}
                   onChange={(shared) => {
                     if (!allowInitialPreset) setExample(false);
@@ -755,8 +762,8 @@ export default function App() {
                     destination={destination}
                     state={projectedState}
                     series={calculation.series}
-                    startupScenario={startupScenario}
-                    startupInput={startupInputs[startupScenario ?? 0]}
+                    startupScenario={activeStartupScenario}
+                    startupInput={startupInputs[activeStartupScenario ?? 0]}
                   />
                 ) : (
                   <section className="invalid-results" aria-labelledby="invalid-results-heading">
